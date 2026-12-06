@@ -23,7 +23,10 @@ export function LignePeriode({ periode, modifiable }: { periode: Periode; modifi
   if (enEdition) {
     return (
       <li className="border-b border-bordure bg-fond px-4 py-4">
-        <FormulairePeriode annee={periode.annee} periode={periode} onAnnuler={() => setEnEdition(false)} />
+        {/* Apparition du formulaire : fondu + 98 % → 100 % en 200ms (DESIGN_SYSTEM.md, section 9). */}
+        <div className="origin-top transition-[opacity,scale] duration-200 ease-out starting:opacity-0 motion-safe:starting:scale-[0.98]">
+          <FormulairePeriode annee={periode.annee} periode={periode} onAnnuler={() => setEnEdition(false)} />
+        </div>
       </li>
     );
   }

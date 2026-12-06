@@ -1,6 +1,7 @@
 "use client";
 
 import { useDraggable } from "@dnd-kit/core";
+import { useLayoutEffect, useRef } from "react";
 import { formaterDate } from "@/lib/regles/periodes";
 import { LIBELLES_TYPE, type Periode, type TypeConge } from "@/types";
 
@@ -34,9 +35,15 @@ export function BarrePeriode(props: Props) {
     periode.date_debut,
   )} au ${formaterDate(periode.date_fin)}`;
 
+  const refBarre = useRef<HTMLButtonElement | null>(null);
+  useGlissementAuDepot(refBarre, isDragging, transform?.x ?? 0, gauche);
+
   return (
     <button
-      ref={setNodeRef}
+      ref={(el) => {
+        setNodeRef(el);
+        refBarre.current = el;
+      }}
       type="button"
       {...listeners}
       {...attributes}
@@ -53,7 +60,8 @@ export function BarrePeriode(props: Props) {
         "absolute top-1.5 bottom-1.5 z-10 flex items-center overflow-hidden px-2 text-xs font-bold whitespace-nowrap text-white",
         couleurs[periode.type],
         props.coupeAvant ? "rounded-r-ds" : props.coupeApres ? "rounded-l-ds" : "rounded-ds",
-        isDragging ? "z-20 cursor-grabbing opacity-90 shadow-lg" : "cursor-grab transition-shadow hover:shadow-md",
+        "transition-[box-shadow,opacity] duration-150 ease-out",
+        isDragging ? "z-20 cursor-grabbing opacity-90 shadow-lg" : "cursor-grab hover:shadow-md",
         props.enAttente ? "opacity-60" : "",
         props.selectionnee ? "ring-[3px] ring-accent" : "",
         "focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-secondaire",
@@ -62,4 +70,48 @@ export function BarrePeriode(props: Props) {
       {periode.type}
     </button>
   );
+}
+
+/** Courbe par défaut du design system (section 9), lue dans le thème pour ne pas la dupliquer. */
+function courbeSortie(): string {
+  return getComputedStyle(document.documentElement).getPropertyValue("--ease-out").trim() || "ease-out";
+}
+
+/**
+ * Au lâcher, la barre glisse de l'endroit où on l'a lâchée jusqu'à sa place finale
+ * (jour arrondi, ou position d'origine si le déplacement est refusé), en 200ms.
+ * Technique FLIP : on mesure l'écart après la mise à jour, puis on anime cet écart jusqu'à zéro.
+ * Rien si l'utilisateur réduit les animations.
+ */
+function useGlissementAuDepot(
+  ref: React.RefObject<HTMLButtonElement | null>,
+  enDeplacement: boolean,
+  decalageX: number,
+  gauche: number,
+) {
+  // Position visible au rendu précédent (position dans la ligne + décalage du glisser), et état du glisser.
+  const precedent = useRef<{ x: number; enDeplacement: boolean } | null>(null);
+  const animation = useRef<Animation | null>(null);
+
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const x = el.offsetLeft + decalageX;
+    const avant = precedent.current;
+    precedent.current = { x, enDeplacement };
+
+    if (enDeplacement) {
+      animation.current?.cancel();
+      return;
+    }
+    if (!avant?.enDeplacement) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const ecart = avant.x - x;
+    if (Math.abs(ecart) < 1) return;
+    animation.current = el.animate([{ translate: `${ecart}px 0` }, { translate: "0 0" }], {
+      duration: 200,
+      easing: courbeSortie(),
+    });
+  }, [ref, enDeplacement, decalageX, gauche]);
 }
