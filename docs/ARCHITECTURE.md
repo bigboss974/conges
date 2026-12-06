@@ -66,8 +66,8 @@ supabase/migrations/  # création et évolution des tables, en SQL
 
 **Invitation d'un employé :**
 1. Le chef saisit prénom, nom et e-mail dans « Employés ».
-2. Le serveur demande à Supabase d'envoyer l'invitation (clé secrète, `lib/supabase/admin.ts`).
-3. L'employé clique sur le lien reçu : `auth/confirmer` ouvre sa session.
+2. Le serveur demande à Supabase d'envoyer l'invitation (clé secrète, `lib/supabase/admin.ts`), en indiquant l'adresse du site d'où elle part (local, preview ou production).
+3. L'employé clique sur le lien reçu : il ramène sur ce même site, où `auth/confirmer` ouvre sa session.
 4. Il choisit son mot de passe, puis arrive sur « Mes congés ».
 
 **Déplacement par le chef :**
@@ -78,6 +78,7 @@ supabase/migrations/  # création et évolution des tables, en SQL
 **Chevauchements :** ils sont calculés dans `lib/regles/` à partir des périodes, et jamais stockés. Un jour est en alerte quand le nombre d'absents atteint le seuil. Le décompte se fait en jours ouvrables : seuls les dimanches ne sont pas comptés.
 
 ## 6. Points d'attention
+- Réglages Supabase nécessaires aux invitations : chaque adresse du site (local, previews Vercel, production) doit figurer dans Authentication > URL Configuration > Redirect URLs, et le modèle d'e-mail « Invite user » doit commencer son lien par `{{ .RedirectTo }}/auth/confirmer`. Une adresse absente de la liste renvoie vers la « Site URL ».
 - La clé secrète Supabase (« service role ») sert uniquement à inviter des comptes, côté serveur. Elle ne doit jamais être envoyée au navigateur.
 - Toutes les règles d'accès sont dans la base (RLS), pas seulement dans les écrans.
 - Une année = un prévisionnel : le passage à l'année suivante ne demande pas de changer la structure.

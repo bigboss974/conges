@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import { creerClientAdmin, invitationConfiguree } from "@/lib/supabase/admin";
 import { creerClientSupabase } from "@/lib/supabase/server";
 import { getProfilCourant } from "@/lib/supabase/session";
@@ -35,6 +36,26 @@ function messageErreurInvitation(code: string | undefined): string {
   }
 }
 
+/**
+ * Adresse du site d'où part l'invitation (local, preview Vercel ou production),
+ * pour que le lien de l'e-mail ramène au même site. Sans barre finale : le modèle d'e-mail
+ * Supabase « Invite user » y ajoute lui-même « /auth/confirmer?token_hash=… ».
+ * Supabase n'accepte cette adresse que si elle figure dans ses « Redirect URLs » :
+ * sinon il revient à la « Site URL ». Une adresse falsifiée est donc sans effet.
+ */
+async function adresseDuSite(): Promise<string | undefined> {
+  const h = await headers();
+  const hote = h.get("x-forwarded-host") ?? h.get("host");
+  const protocole = h.get("x-forwarded-proto") ?? (hote?.startsWith("localhost") ? "http" : "https");
+  const origine = h.get("origin") ?? (hote ? `${protocole}://${hote}` : null);
+  if (!origine) return undefined;
+  try {
+    return new URL(origine).origin;
+  } catch {
+    return undefined;
+  }
+}
+
 export async function inviterEmploye(_etat: EtatInvitation, formData: FormData): Promise<EtatInvitation> {
   const chef = await exigerChef();
   if (!chef) return { ok: false, message: "Action réservée au chef de service." };
@@ -54,6 +75,7 @@ export async function inviterEmploye(_etat: EtatInvitation, formData: FormData):
   const { prenom, nom, email } = resultat.saisie;
   const { error } = await creerClientAdmin().auth.admin.inviteUserByEmail(email, {
     data: { prenom, nom },
+    redirectTo: await adresseDuSite(),
   });
 
   if (error) return { ok: false, message: messageErreurInvitation(error.code), valeurs };
