@@ -13,7 +13,7 @@ export function FormulaireMotDePasse() {
 
   return (
     <form action={action} className="flex flex-col gap-4" noValidate>
-      {etat.message && <Message variante="erreur">{etat.message}</Message>}
+      {etat.message && <Message apparition variante="erreur">{etat.message}</Message>}
       <div>
         <label htmlFor="mot_de_passe" className={classesLabel}>
           Nouveau mot de passe

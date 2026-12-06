@@ -6,8 +6,12 @@ export const anneauFocus =
 
 export type VarianteBouton = "principal" | "secondaire" | "accent" | "danger";
 
+/** Appui : réduction à 97 % en 160ms (DESIGN_SYSTEM.md, section 9), coupée si l'utilisateur réduit les animations. */
+const appuiBouton =
+  "transition-[color,background-color,border-color,scale] duration-[160ms] ease-out motion-safe:enabled:active:scale-[0.97]";
+
 const baseBouton =
-  `inline-flex items-center justify-center gap-2 rounded-ds border-2 px-6 py-2 text-[15px] font-medium transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 ${anneauFocus}`;
+  `inline-flex items-center justify-center gap-2 rounded-ds border-2 px-6 py-2 text-[15px] font-medium cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 ${appuiBouton} ${anneauFocus}`;
 
 const variantes: Record<VarianteBouton, string> = {
   principal:

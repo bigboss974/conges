@@ -86,7 +86,7 @@ export function EditeurPeriode({
         </select>
       </div>
 
-      {etat.message && <Message variante={etat.ok ? "succes" : "erreur"}>{etat.message}</Message>}
+      {etat.message && <Message apparition variante={etat.ok ? "succes" : "erreur"}>{etat.message}</Message>}
 
       <div className="flex gap-2">
         <button type="submit" disabled={enCours} className={classesBouton("principal")}>

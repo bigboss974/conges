@@ -41,7 +41,7 @@ export function FormulaireInvitation() {
         );
       })}
 
-      {etat.message && <Message variante={etat.ok ? "succes" : "erreur"}>{etat.message}</Message>}
+      {etat.message && <Message apparition variante={etat.ok ? "succes" : "erreur"}>{etat.message}</Message>}
 
       <button type="submit" disabled={enCours} className={classesBouton("principal")}>
         {enCours ? "Envoi…" : "Envoyer l'invitation"}

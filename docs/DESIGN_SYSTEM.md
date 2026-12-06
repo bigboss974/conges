@@ -74,7 +74,31 @@ App pour ordinateur uniquement (voir PRD).
 - Largeur cible : 1280px et plus (contenu centré, max 1280px).
 - Largeur minimale supportée : 1024px. En dessous, le calendrier défile horizontalement.
 
-## 9. Ne jamais
+## 9. Mouvement
+Principe : très peu d'animation. On anime seulement pour confirmer une action, montrer où va un élément ou éviter une apparition brutale. Jamais pour décorer.
+
+**Courbes** (définies dans `app/globals.css`, classes Tailwind `ease-out` et `ease-in-out`) :
+| Nom | Valeur | Usage |
+|---|---|---|
+| `--ease-out` | `cubic-bezier(0.23, 1, 0.32, 1)` | Par défaut : apparitions, retours à la position, appui |
+| `--ease-in-out` | `cubic-bezier(0.77, 0, 0.175, 1)` | Élément déjà visible qui se déplace d'un point à un autre |
+
+**Durées** :
+| Cas | Durée |
+|---|---|
+| Appui sur un bouton (réduction à 97 %) | 160ms |
+| Ombre d'une barre du calendrier qu'on attrape | 150ms |
+| Apparition d'un message ou d'un formulaire (fondu + léger décalage de 4px ou réduction à 98 %) | 200ms |
+| Barre du calendrier qui rejoint sa place après un déplacement | 200ms |
+| Changement de statut du prévisionnel (badge) | 200 à 250ms |
+
+**Règles** :
+- Animer uniquement `opacity` et `transform` (et l'ombre de la barre qu'on attrape).
+- Ne pas animer : la navigation (menu, onglets année et mois), les chiffres et cellules du calendrier, le changement de période dans le panneau de modification.
+- Réduction des animations demandée par l'utilisateur : garder les fondus, supprimer les déplacements et changements de taille.
+- Pas de librairie d'animation : CSS uniquement (transitions et `@starting-style`, variante Tailwind `starting:`).
+
+## 10. Ne jamais
 - Ne jamais utiliser une couleur hors de cette palette.
 - Ne jamais utiliser le rouge pour autre chose qu'une alerte ou une erreur.
 - Ne jamais écrire un petit texte en rouge : rouge pour le cadre, l'icône ou le fond, texte en bleu marine.

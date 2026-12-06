@@ -92,7 +92,7 @@ export function FormulairePeriode({ annee, periode, onAnnuler }: Props) {
         {etat.erreurs?.type && <ErreurChamp id={`${prefixe}-type-err`}>{etat.erreurs.type}</ErreurChamp>}
       </div>
 
-      {etat.message && <Message variante={etat.ok ? "succes" : "erreur"}>{etat.message}</Message>}
+      {etat.message && <Message apparition variante={etat.ok ? "succes" : "erreur"}>{etat.message}</Message>}
 
       <div className="flex gap-2">
         <button type="submit" disabled={enCours} className={classesBouton("principal")}>

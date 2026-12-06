@@ -13,7 +13,7 @@ export function FormulaireConnexion({ avertissement }: { avertissement?: string 
 
   return (
     <form action={action} className="flex flex-col gap-4" noValidate>
-      {message && <Message variante="erreur">{message}</Message>}
+      {message && <Message apparition variante="erreur">{message}</Message>}
       <div>
         <label htmlFor="email" className={classesLabel}>
           E-mail

@@ -44,7 +44,7 @@ export function FormulaireSeuil({ annee, seuil }: { annee: number; seuil: number
           </p>
         )}
       </div>
-      {etat.ok && etat.message && <Message variante="succes">{etat.message}</Message>}
+      {etat.ok && etat.message && <Message apparition variante="succes">{etat.message}</Message>}
       <button type="submit" disabled={enCours} className={classesBouton("principal")}>
         {enCours ? "Enregistrement…" : "Enregistrer le seuil"}
       </button>
