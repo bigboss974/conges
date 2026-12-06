@@ -1,0 +1,37 @@
+@import "tailwindcss";
+
+/* Palette et typographie : voir docs/DESIGN_SYSTEM.md. Aucune autre couleur. */
+@theme {
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  --color-primaire: #041e42;
+  --color-primaire-fonce: #011839;
+  --color-secondaire: #c7e5f6;
+  --color-accent: #fbad51;
+  --color-fond: #f4f8fb;
+  --color-carte: #ffffff;
+  --color-bordure: #dbe3ec;
+  --color-texte: #041e42;
+  --color-texte-doux: #5b6b80;
+  --color-erreur: #ef3e33;
+  --color-erreur-fond: #fde8e6;
+  --color-succes: #087564;
+
+  --color-ca: #087564;
+  --color-ct: #536f98;
+  --color-recup: #7462a8;
+
+  --font-sans: var(--font-be-vietnam-pro), sans-serif;
+
+  --radius-ds: 4px;
+}
+
+body {
+  background: var(--color-fond);
+  color: var(--color-texte);
+  font-size: 15px;
+  line-height: 1.5;
+}

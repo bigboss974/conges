@@ -1,0 +1,85 @@
+# Architecture — Congés
+
+## 1. Vue d'ensemble
+
+```
+  Navigateur (employé ou chef)
+          │
+          ▼
+  App Next.js ── hébergée sur Vercel
+          │  lit et écrit les données, vérifie qui est connecté
+          ▼
+  Supabase (région Europe)
+    ├─ Auth : comptes, mots de passe, e-mails d'invitation
+    └─ Base de données : employés, périodes, prévisionnels
+```
+
+Il n'y a pas d'autre service externe : pas de paiement, pas de logiciel RH, pas de notifications.
+
+## 2. Stack technique
+| Outil | Rôle |
+|---|---|
+| Next.js (App Router) + TypeScript | Pages de l'app et logique côté serveur |
+| Tailwind CSS | Applique les couleurs et espacements de `docs/DESIGN_SYSTEM.md` |
+| Supabase Auth | Connexion par e-mail et mot de passe, invitation des employés |
+| Supabase Postgres | Stockage des données, avec règles d'accès (RLS) |
+| dnd-kit | Glisser-déposer des périodes sur le calendrier |
+| Lucide | Icônes |
+| Vercel | Hébergement et mise en ligne automatique |
+
+## 3. Structure des dossiers
+```
+app/
+  auth/confirmer/     # lien reçu par e-mail (invitation) : ouvre la session
+  connexion/          # page de connexion et choix du mot de passe (mot-de-passe/)
+  mes-conges/         # employé : ses périodes de l'année
+  planning/           # chef : calendrier du service par mois, glisser-déposer, validation du prévisionnel
+  tableau-de-bord/    # chef : chevauchements, nombre d'absents, seuil
+  employes/           # chef : créer, inviter et désactiver les comptes
+components/
+  ui/                 # boutons, champs, badges, cartes (design system)
+  calendrier/         # grille du planning et barres de congé
+lib/
+  supabase/           # connexion à Supabase (navigateur, serveur, admin)
+  regles/             # calculs métier : absents par jour, chevauchements, verrouillage
+types/                # types partagés (Periode, Profil, Previsionnel)
+supabase/migrations/  # création et évolution des tables, en SQL
+```
+
+## 4. Données
+- **profils** : id (= compte Supabase), nom, prénom, rôle (`employe` ou `chef`), actif (oui ou non : un compte désactivé ne peut plus se connecter), e-mail, date d'invitation et dernière connexion (recopiés automatiquement depuis les comptes Supabase).
+- **periodes** : id, employé, date de début, date de fin, type (`CA`, `CT` ou `RECUP`), année.
+- **previsionnels** : année, statut (`ouvert` ou `valide`), seuil d'alerte (4 par défaut, modifiable par le chef).
+
+**Règles d'accès**, appliquées par la base elle-même (RLS) :
+- Un employé ne voit et ne modifie que ses propres périodes, et seulement si le prévisionnel de l'année est `ouvert`.
+- Le chef voit et modifie toutes les périodes, à tout moment.
+- Seul le chef peut valider ou rouvrir un prévisionnel, changer le seuil, créer ou désactiver des comptes.
+- Seul le chef peut supprimer un prévisionnel (et ses périodes), après confirmation, et uniquement s'il a plus d'un an (voir `SECURITY.md`).
+
+## 5. Parcours des données
+**Saisie d'une période :**
+1. L'employé remplit le formulaire (dates et type) dans « Mes congés ».
+2. L'app envoie la période à Supabase.
+3. La base vérifie que c'est bien sa période et que le prévisionnel est ouvert. Sinon, elle refuse.
+4. La période apparaît dans sa liste et dans le planning du chef.
+
+**Invitation d'un employé :**
+1. Le chef saisit prénom, nom et e-mail dans « Employés ».
+2. Le serveur demande à Supabase d'envoyer l'invitation (clé secrète, `lib/supabase/admin.ts`).
+3. L'employé clique sur le lien reçu : `auth/confirmer` ouvre sa session.
+4. Il choisit son mot de passe, puis arrive sur « Mes congés ».
+
+**Déplacement par le chef :**
+1. Le chef fait glisser une barre sur le planning.
+2. L'app calcule les nouvelles dates et les envoie à Supabase.
+3. Les compteurs d'absents et les chevauchements sont recalculés et affichés.
+
+**Chevauchements :** ils sont calculés dans `lib/regles/` à partir des périodes, et jamais stockés. Un jour est en alerte quand le nombre d'absents atteint le seuil. Le décompte se fait en jours ouvrables : seuls les dimanches ne sont pas comptés.
+
+## 6. Points d'attention
+- La clé secrète Supabase (« service role ») sert uniquement à inviter des comptes, côté serveur. Elle ne doit jamais être envoyée au navigateur.
+- Toutes les règles d'accès sont dans la base (RLS), pas seulement dans les écrans.
+- Une année = un prévisionnel : le passage à l'année suivante ne demande pas de changer la structure.
+- Jours fériés : non gérés pour l'instant (voir PRD). S'ils arrivent, ils s'ajoutent dans `lib/regles/`.
+- Plusieurs services : il faudra une table `services`, non prévue aujourd'hui (voir PRD).
