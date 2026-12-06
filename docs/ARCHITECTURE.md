@@ -84,3 +84,13 @@ supabase/migrations/  # création et évolution des tables, en SQL
 - Une année = un prévisionnel : le passage à l'année suivante ne demande pas de changer la structure.
 - Jours fériés : non gérés pour l'instant (voir PRD). S'ils arrivent, ils s'ajoutent dans `lib/regles/`.
 - Plusieurs services : il faudra une table `services`, non prévue aujourd'hui (voir PRD).
+
+## 7. Mettre en route un nouveau projet Supabase
+Les migrations créent la base, mais pas les réglages ci-dessous : à refaire à la main à chaque nouveau projet.
+1. **Base** : appliquer les fichiers de `supabase/migrations/` dans l'ordre.
+2. **Clés en local** : dans `.env.local`, mettre `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` et `SUPABASE_SERVICE_ROLE_KEY` (Supabase > Settings > API Keys).
+3. **Clés sur Vercel** : mêmes trois variables (Settings > Environment Variables), pour Production et Preview, la clé secrète en type « Sensitive ». Redéployer ensuite : les variables `NEXT_PUBLIC_` sont intégrées au moment du build.
+4. **Adresses du site** : dans Authentication > URL Configuration, mettre l'adresse de production comme « Site URL » et ajouter chaque adresse du site (local, previews, production) dans « Redirect URLs ».
+5. **Modèles d'e-mail** : dans Authentication > Emails > Templates, le lien de « Invite user » doit être `{{ .RedirectTo }}/auth/confirmer?token_hash={{ .TokenHash }}&type=invite` (et `…&type=recovery` pour « Reset Password »). Sinon, le lien renvoie sur la page de connexion sans permettre de choisir un mot de passe.
+6. **Premier chef** : pas d'inscription libre. Créer le compte dans Authentication > Users > Add user (cocher « Auto Confirm User »), puis passer son profil en `role = 'chef'` dans la table `profils`.
+7. **Envoi d'e-mails** : le service intégré de Supabase n'envoie que quelques e-mails par heure. Pour inviter beaucoup de monde, brancher un SMTP (Authentication > Emails > SMTP Settings).
