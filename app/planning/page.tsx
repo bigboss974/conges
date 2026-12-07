@@ -12,6 +12,13 @@ import { Message } from "@/components/ui/Message";
 import { OngletsAnnee } from "@/components/ui/OngletsAnnee";
 import { anneauFocus, classesOnglet, classesPanneau } from "@/components/ui/styles";
 import { isoDuJour, joursDuMois, NOMS_MOIS, NOMS_MOIS_COURTS } from "@/lib/regles/planning";
+import {
+  choisirReference,
+  libelleReference,
+  libelleReferenceLong,
+  moisDeReference,
+  referencesProposees,
+} from "@/lib/regles/reference";
 import { SEUIL_PAR_DEFAUT } from "@/lib/regles/tableau";
 import { creerClientSupabase } from "@/lib/supabase/server";
 import { getProfilCourant } from "@/lib/supabase/session";
@@ -43,18 +50,24 @@ async function Planning({ searchParams }: { searchParams: PageProps<"/planning">
   if (profil.role !== "chef") redirect("/mes-conges");
 
   const aujourdhui = new Date();
-  const anneeCourante = aujourdhui.getFullYear();
-  const anneesProposees = [anneeCourante, anneeCourante + 1];
+  // Période de référence (1er mai – 30 avril), identifiée par son année de début.
+  const anneesProposees = referencesProposees(aujourdhui);
   const params = await searchParams;
-  const anneeDemandee = Number(params.annee);
-  const annee = anneesProposees.includes(anneeDemandee) ? anneeDemandee : anneeCourante;
+  const annee = choisirReference(params.annee, anneesProposees);
+  const libelle = libelleReference(annee);
+  // Les 12 mois de la période, de mai à avril. `mois` reste le numéro du mois (1 à 12).
+  const listeMois = moisDeReference(annee);
   const moisDemande = Number(params.mois);
   const mois =
     Number.isInteger(moisDemande) && moisDemande >= 1 && moisDemande <= 12
       ? moisDemande
-      : annee === anneeCourante
+      : annee === anneesProposees[0]
         ? aujourdhui.getMonth() + 1
-        : 1;
+        : listeMois[0].mois;
+  const rang = listeMois.findIndex((m) => m.mois === mois);
+  const anneeDuMois = listeMois[rang].annee;
+  const premier = rang === 0;
+  const dernier = rang === listeMois.length - 1;
 
   const supabase = await creerClientSupabase();
   const [{ data: previsionnel }, { data: profils, error: erreurProfils }, { data: periodes, error: erreurPeriodes }] =
@@ -72,18 +85,18 @@ async function Planning({ searchParams }: { searchParams: PageProps<"/planning">
   const seuil: number = previsionnel?.seuil_alerte ?? SEUIL_PAR_DEFAUT;
   const liste = (periodes ?? []) as Periode[];
   const avecPeriodes = new Set(liste.map((p) => p.employe_id));
-  // Comptes actifs, plus les comptes désactivés qui ont encore des périodes cette année.
+  // Comptes actifs, plus les comptes désactivés qui ont encore des périodes cette période.
   const lignes = (profils ?? [])
     .filter((p) => p.actif || avecPeriodes.has(p.id))
     .map((p) => ({ id: p.id, nom: [p.prenom, p.nom].filter(Boolean).join(" ") || "Sans nom", actif: p.actif }));
 
-  const jours = joursDuMois(annee, mois);
+  const jours = joursDuMois(anneeDuMois, mois);
   const lien = (a: number, m: number) => `/planning?annee=${a}&mois=${m}`;
 
   const enTeteMois = (
     <div className="mb-4 flex flex-wrap items-center gap-4">
       <h2 className="mr-auto text-xl font-bold">
-        {NOMS_MOIS[mois - 1]} {annee}
+        {NOMS_MOIS[mois - 1]} {anneeDuMois}
       </h2>
       <div className="flex flex-wrap gap-4 text-sm text-texte-doux">
         {TYPES_CONGE.map((t) => (
@@ -101,20 +114,20 @@ async function Planning({ searchParams }: { searchParams: PageProps<"/planning">
       </div>
       <div className="flex gap-2">
         <Link
-          href={lien(annee, Math.max(1, mois - 1))}
+          href={lien(annee, listeMois[Math.max(0, rang - 1)].mois)}
           aria-label="Mois précédent"
-          aria-disabled={mois === 1}
-          tabIndex={mois === 1 ? -1 : undefined}
-          className={classesFleche(mois === 1)}
+          aria-disabled={premier}
+          tabIndex={premier ? -1 : undefined}
+          className={classesFleche(premier)}
         >
           <ChevronLeft size={20} aria-hidden />
         </Link>
         <Link
-          href={lien(annee, Math.min(12, mois + 1))}
+          href={lien(annee, listeMois[Math.min(listeMois.length - 1, rang + 1)].mois)}
           aria-label="Mois suivant"
-          aria-disabled={mois === 12}
-          tabIndex={mois === 12 ? -1 : undefined}
-          className={classesFleche(mois === 12)}
+          aria-disabled={dernier}
+          tabIndex={dernier ? -1 : undefined}
+          className={classesFleche(dernier)}
         >
           <ChevronRight size={20} aria-hidden />
         </Link>
@@ -127,21 +140,24 @@ async function Planning({ searchParams }: { searchParams: PageProps<"/planning">
       <EnTete profil={profil} />
       <main className="mx-auto w-full max-w-[1280px] p-8">
         <div className="mb-4 flex flex-wrap items-center gap-4">
-          <h1 className="mr-auto text-[32px] font-bold">Prévisionnel {annee}</h1>
+          <div className="mr-auto">
+            <h1 className="text-[32px] font-bold">Prévisionnel {libelle}</h1>
+            <p className="text-sm text-texte-doux">Période de référence {libelleReferenceLong(annee)}</p>
+          </div>
           <BadgeStatut statut={statut} />
-          <OngletsAnnee annees={anneesProposees} active={annee} lien={(a) => lien(a, a === annee ? mois : 1)} />
+          <OngletsAnnee annees={anneesProposees} active={annee} lien={(a) => lien(a, a === annee ? mois : moisDeReference(a)[0].mois)} />
           <BoutonValidation key={`${annee}-${statut}`} annee={annee} statut={statut} />
         </div>
 
         <nav className="mb-6 flex flex-wrap gap-2" aria-label="Choix du mois">
-          {NOMS_MOIS.map((nom, i) => (
+          {listeMois.map((m) => (
             <Link
-              key={nom}
-              href={lien(annee, i + 1)}
-              aria-current={i + 1 === mois ? "page" : undefined}
-              className={classesOnglet(i + 1 === mois)}
+              key={m.mois}
+              href={lien(annee, m.mois)}
+              aria-current={m.mois === mois ? "page" : undefined}
+              className={classesOnglet(m.mois === mois)}
             >
-              {NOMS_MOIS_COURTS[i]}
+              {NOMS_MOIS_COURTS[m.mois - 1]} {String(m.annee).slice(2)}
             </Link>
           ))}
         </nav>

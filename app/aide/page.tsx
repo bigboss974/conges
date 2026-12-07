@@ -15,6 +15,7 @@ import { BadgeType } from "@/components/ui/BadgeType";
 import { ChargementPage } from "@/components/ui/ChargementPage";
 import { EnTete } from "@/components/ui/EnTete";
 import { anneauFocus, classesBouton, classesPanneau } from "@/components/ui/styles";
+import { libelleReference, referenceCourante } from "@/lib/regles/reference";
 import { getProfilCourant } from "@/lib/supabase/session";
 import { LIBELLES_TYPE, TYPES_CONGE } from "@/types";
 
@@ -66,6 +67,7 @@ async function Aide() {
   const profil = await getProfilCourant();
   const estChef = profil.role === "chef";
   const prenom = profil.prenom?.trim();
+  const reference = referenceCourante();
 
   return (
     <>
@@ -84,14 +86,18 @@ async function Aide() {
 
           <Rubrique icone={CalendarRange} titre="Période de référence">
             <p>
-              Le prévisionnel couvre une année civile, du 1er janvier au 31 décembre. Chaque année a son propre
+              Les congés se planifient sur une période de référence qui va du 1er mai au 30 avril de l&apos;année
+              suivante, par exemple du 1er mai {reference} au 30 avril {reference + 1}. Chaque période a son propre
               prévisionnel, validé séparément par le chef de service.
             </p>
             <p>
-              Une période doit être comprise dans une seule année. Pour un congé à cheval sur deux années, saisissez
-              deux périodes : l&apos;une jusqu&apos;au 31 décembre, l&apos;autre à partir du 1er janvier.
+              Un congé doit être compris dans une seule période. Pour un congé à cheval sur le 30 avril et le 1er
+              mai, saisissez deux périodes.
             </p>
-            <p>Vous pouvez saisir vos congés pour l&apos;année en cours et pour l&apos;année suivante.</p>
+            <p>
+              Les boutons en haut de page permettent de choisir la période en cours ({libelleReference(reference)})
+              ou la suivante ({libelleReference(reference + 1)}).
+            </p>
           </Rubrique>
         </div>
 

@@ -4,6 +4,7 @@ import { Lock, LockOpen } from "lucide-react";
 import { useActionState } from "react";
 import { ErreurChamp } from "@/components/ui/Message";
 import { classesBouton } from "@/components/ui/styles";
+import { libelleReference } from "@/lib/regles/reference";
 import type { EtatAction, StatutPrevisionnel } from "@/types";
 import { changerStatutPrevisionnel } from "./actions";
 
@@ -20,8 +21,8 @@ export function BoutonValidation({ annee, statut }: { annee: number; statut: Sta
       className="flex items-center gap-4"
       onSubmit={(e) => {
         const question = valider
-          ? `Valider le prévisionnel ${annee} ? Les employés ne pourront plus saisir, modifier ni supprimer leurs périodes. Vous pourrez toujours déplacer des périodes ou le rouvrir.`
-          : `Rouvrir le prévisionnel ${annee} ? Les employés pourront de nouveau modifier leurs périodes.`;
+          ? `Valider le prévisionnel ${libelleReference(annee)} ? Les employés ne pourront plus saisir, modifier ni supprimer leurs périodes. Vous pourrez toujours déplacer des périodes ou le rouvrir.`
+          : `Rouvrir le prévisionnel ${libelleReference(annee)} ? Les employés pourront de nouveau modifier leurs périodes.`;
         if (!window.confirm(question)) e.preventDefault();
       }}
     >

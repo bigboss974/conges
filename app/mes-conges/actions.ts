@@ -7,7 +7,7 @@ import { creerClientSupabase } from "@/lib/supabase/server";
 import type { EtatAction } from "@/types";
 
 // Chaque action revérifie l'utilisateur côté serveur. La base applique aussi le RLS
-// (une période ne se modifie que si le prévisionnel de l'année est ouvert).
+// (une période ne se modifie que si le prévisionnel de la période de référence est ouvert).
 
 function lireSaisie(formData: FormData) {
   return {
@@ -28,7 +28,7 @@ function messageErreurBase(code: string | undefined): string {
     case "23P01":
       return "Cette période chevauche une autre de vos périodes.";
     case "42501":
-      return "Le prévisionnel de cette année est validé : vos périodes ne sont plus modifiables.";
+      return "Le prévisionnel de cette période est validé : vos périodes ne sont plus modifiables.";
     case "23514":
       return "Les dates saisies ne sont pas valides.";
     default:
@@ -47,13 +47,13 @@ async function previsionnelOuvert(annee: number): Promise<boolean> {
 }
 
 const MESSAGE_VERROUILLE =
-  "Le prévisionnel de cette année est validé : vos périodes ne sont plus modifiables.";
+  "Le prévisionnel de cette période est validé : vos périodes ne sont plus modifiables.";
 
 export async function creerPeriode(_etat: EtatAction, formData: FormData): Promise<EtatAction> {
   const profil = await getProfilCourant();
   const valeurs = lireSaisie(formData);
   const annee = lireAnnee(formData);
-  if (!annee) return { ok: false, message: "Année invalide.", valeurs };
+  if (!annee) return { ok: false, message: "Période de référence invalide.", valeurs };
 
   const resultat = validerPeriode(valeurs, annee);
   if (!resultat.ok) return { ...resultat.etat, valeurs };

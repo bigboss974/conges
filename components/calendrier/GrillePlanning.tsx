@@ -12,6 +12,7 @@ import { restrictToHorizontalAxis } from "@dnd-kit/modifiers";
 import { CircleAlert, CircleCheck } from "lucide-react";
 import { useRef, useState, useTransition } from "react";
 import { formaterDate } from "@/lib/regles/periodes";
+import { estDansReference, libelleReferenceLong } from "@/lib/regles/reference";
 import {
   absentsParJour,
   chevaucheMois,
@@ -86,8 +87,8 @@ export function GrillePlanning({
     if (!p || nb === 0) return;
 
     const nouvelles = decalerPeriode(enAttente[p.id] ?? p, nb);
-    if (nouvelles.date_debut.slice(0, 4) !== String(annee) || nouvelles.date_fin.slice(0, 4) !== String(annee)) {
-      setMessage({ ok: false, texte: `Une période doit rester dans l'année ${annee}.` });
+    if (!estDansReference(nouvelles.date_debut, annee) || !estDansReference(nouvelles.date_fin, annee)) {
+      setMessage({ ok: false, texte: `Une période doit rester ${libelleReferenceLong(annee)}.` });
       return;
     }
 

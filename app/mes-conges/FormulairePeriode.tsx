@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { ErreurChamp, Message } from "@/components/ui/Message";
 import { classesBouton, classesChamp, classesLabel } from "@/components/ui/styles";
+import { bornesReference } from "@/lib/regles/reference";
 import { LIBELLES_TYPE, TYPES_CONGE, type EtatAction, type Periode } from "@/types";
 import { creerPeriode, modifierPeriode } from "./actions";
 
@@ -19,8 +20,8 @@ export function FormulairePeriode({ annee, periode, onAnnuler }: Props) {
   const [etat, action, enCours] = useActionState(periode ? modifierPeriode : creerPeriode, etatInitial);
   const valeurs = etat.valeurs ?? periode;
   const prefixe = periode ? `p-${periode.id}` : "nouvelle";
-  const min = `${annee}-01-01`;
-  const max = `${annee}-12-31`;
+  // Seules les dates de la période de référence sont proposées (1er mai – 30 avril).
+  const { debut: min, fin: max } = bornesReference(annee);
 
   return (
     <form action={action} className="flex flex-col gap-4" noValidate>

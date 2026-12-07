@@ -1,4 +1,5 @@
 import { TYPES_CONGE, type EtatAction, type Periode, type TypeConge } from "@/types";
+import { estDansReference, libelleReferenceLong } from "./reference";
 
 const FORMAT_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -51,8 +52,8 @@ export function validerPeriode(
   if (d && f) {
     if (f < d) {
       erreurs.date_fin = "La date de fin doit être après la date de début.";
-    } else if (d.getUTCFullYear() !== annee || f.getUTCFullYear() !== annee) {
-      erreurs.date_debut = `La période doit être comprise dans l'année ${annee}.`;
+    } else if (!estDansReference(debut, annee) || !estDansReference(fin, annee)) {
+      erreurs.date_debut = `La période doit être comprise ${libelleReferenceLong(annee)}.`;
     } else if (compterJoursOuvrables(debut, fin) === 0) {
       erreurs.date_debut = "La période ne contient aucun jour ouvrable (un dimanche seul ne compte pas).";
     }
@@ -64,7 +65,7 @@ export function validerPeriode(
   return { ok: true, saisie: { date_debut: debut, date_fin: fin, type: type as TypeConge } };
 }
 
-/** Un employé peut modifier ses périodes tant que le prévisionnel de l'année est ouvert. */
+/** Un employé peut modifier ses périodes tant que le prévisionnel de la période de référence est ouvert. */
 export function estModifiableParEmploye(statut: "ouvert" | "valide"): boolean {
   return statut === "ouvert";
 }

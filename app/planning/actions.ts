@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { validerPeriode } from "@/lib/regles/periodes";
 import { creerClientSupabase } from "@/lib/supabase/server";
 import { getProfilCourant } from "@/lib/supabase/session";
+import { libelleReference } from "@/lib/regles/reference";
 import type { EtatAction, StatutPrevisionnel } from "@/types";
 
 // Actions du chef. Le chef peut modifier toutes les périodes, même prévisionnel validé
@@ -19,7 +20,7 @@ function messageErreurBase(code: string | undefined): string {
     case "23P01":
       return "Cet employé a déjà une autre période sur ces dates.";
     case "23514":
-      return "Les dates ne sont pas valides (une période reste dans une seule année).";
+      return "Les dates ne sont pas valides (une période reste entre le 1er mai et le 30 avril).";
     case "42501":
       return "Action non autorisée.";
     default:
@@ -76,7 +77,7 @@ export async function modifierPeriodeChef(_etat: EtatAction, formData: FormData)
   return r.ok ? { ok: true, message: "Période modifiée." } : { ...r, valeurs };
 }
 
-/** Valide (verrouille pour les employés) ou rouvre le prévisionnel d'une année. */
+/** Valide (verrouille pour les employés) ou rouvre le prévisionnel d'une période de référence. */
 export async function changerStatutPrevisionnel(
   _etat: EtatAction,
   formData: FormData,
@@ -103,6 +104,6 @@ export async function changerStatutPrevisionnel(
   revalidatePath("/mes-conges");
   return {
     ok: true,
-    message: statut === "valide" ? `Prévisionnel ${annee} validé.` : `Prévisionnel ${annee} rouvert.`,
+    message: statut === "valide" ? `Prévisionnel ${libelleReference(annee)} validé.` : `Prévisionnel ${libelleReference(annee)} rouvert.`,
   };
 }

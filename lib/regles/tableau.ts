@@ -1,5 +1,6 @@
 import type { Periode } from "@/types";
 import { joursDuMois, NOMS_MOIS, type JourPlanning } from "./planning";
+import { moisDeReference } from "./reference";
 
 // Calculs du tableau de bord du chef : absents par jour, semaine et mois, chevauchements.
 // Rien n'est stocké : tout est recalculé à partir des périodes (voir docs/ARCHITECTURE.md).
@@ -11,9 +12,9 @@ export const SEUIL_MAX = 99;
 export const VUES = ["jour", "semaine", "mois"] as const;
 export type Vue = (typeof VUES)[number];
 
-/** Tous les jours d'une année. */
-export function joursDeLAnnee(annee: number): JourPlanning[] {
-  return Array.from({ length: 12 }, (_, i) => joursDuMois(annee, i + 1)).flat();
+/** Tous les jours d'une période de référence, du 1er mai au 30 avril. */
+export function joursDeLaReference(annee: number): JourPlanning[] {
+  return moisDeReference(annee).flatMap((m) => joursDuMois(m.annee, m.mois));
 }
 
 /** Pour chaque jour, les employés absents. Le dimanche n'est jamais compté. */
@@ -112,7 +113,7 @@ function grouper(jours: JourPlanning[], cle: (j: JourPlanning) => string): Map<s
   return groupes;
 }
 
-/** Synthèse par semaine (lundi au dimanche, limitée à l'année affichée). */
+/** Synthèse par semaine (lundi au dimanche, limitée à la période de référence affichée). */
 export function syntheseParSemaine(jours: JourPlanning[], detail: Record<string, string[]>, seuil: number) {
   // Clé : date du lundi de la semaine, pour séparer la semaine 1 de janvier et celle de fin décembre.
   const groupes = grouper(jours, (j) => {
@@ -129,7 +130,7 @@ export function syntheseParSemaine(jours: JourPlanning[], detail: Record<string,
 export function syntheseParMois(jours: JourPlanning[], detail: Record<string, string[]>, seuil: number) {
   const groupes = grouper(jours, (j) => j.iso.slice(0, 7));
   return [...groupes.entries()].map(([mois, js]) =>
-    synthetiser(mois, NOMS_MOIS[Number(mois.slice(5, 7)) - 1], js, detail, seuil),
+    synthetiser(mois, `${NOMS_MOIS[Number(mois.slice(5, 7)) - 1]} ${mois.slice(0, 4)}`, js, detail, seuil),
   );
 }
 
@@ -140,7 +141,7 @@ export function syntheseParJour(jours: JourPlanning[], detail: Record<string, st
     .map((j) => synthetiser(j.iso, "", [j], detail, seuil));
 }
 
-/** Le jour le plus chargé de l'année (le premier en cas d'égalité). */
+/** Le jour le plus chargé de la période (le premier en cas d'égalité). */
 export function picAbsents(jours: JourPlanning[], detail: Record<string, string[]>) {
   let pic: { iso: string; nb: number } | null = null;
   for (const j of jours) {

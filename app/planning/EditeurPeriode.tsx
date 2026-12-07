@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { BadgeType } from "@/components/ui/BadgeType";
 import { ErreurChamp, Message } from "@/components/ui/Message";
 import { classesBouton, classesChamp, classesLabel } from "@/components/ui/styles";
+import { bornesReference } from "@/lib/regles/reference";
 import { LIBELLES_TYPE, TYPES_CONGE, type EtatAction, type Periode } from "@/types";
 import { modifierPeriodeChef } from "./actions";
 
@@ -21,8 +22,7 @@ export function EditeurPeriode({
 }) {
   const [etat, action, enCours] = useActionState(modifierPeriodeChef, etatInitial);
   const valeurs = etat.valeurs ?? periode;
-  const min = `${periode.annee}-01-01`;
-  const max = `${periode.annee}-12-31`;
+  const { debut: min, fin: max } = bornesReference(periode.annee);
 
   return (
     <form action={action} className="flex flex-col gap-4" noValidate>

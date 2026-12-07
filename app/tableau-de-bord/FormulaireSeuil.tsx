@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { ErreurChamp, Message } from "@/components/ui/Message";
 import { classesBouton, classesChamp, classesLabel } from "@/components/ui/styles";
+import { libelleReference } from "@/lib/regles/reference";
 import { SEUIL_MAX, SEUIL_MIN } from "@/lib/regles/tableau";
 import { modifierSeuil, type EtatSeuil } from "./actions";
 
@@ -40,7 +41,7 @@ export function FormulaireSeuil({ annee, seuil }: { annee: number; seuil: number
           <ErreurChamp id="seuil-err">{etat.message}</ErreurChamp>
         ) : (
           <p id="seuil-aide" className="mt-2 text-[13px] text-texte-doux">
-            S&apos;applique au tableau de bord et au planning {annee}. Les dimanches ne comptent pas.
+            S&apos;applique au tableau de bord et au planning {libelleReference(annee)}. Les dimanches ne comptent pas.
           </p>
         )}
       </div>

@@ -14,8 +14,14 @@ import { anneauFocus, classesOnglet, classesPanneau } from "@/components/ui/styl
 import { formaterDate, formaterDateCourte } from "@/lib/regles/periodes";
 import { isoDuJour } from "@/lib/regles/planning";
 import {
+  choisirReference,
+  libelleReference,
+  libelleReferenceLong,
+  referencesProposees,
+} from "@/lib/regles/reference";
+import {
   absentsDetailParJour,
-  joursDeLAnnee,
+  joursDeLaReference,
   picAbsents,
   plagesEnAlerte,
   SEUIL_PAR_DEFAUT,
@@ -55,11 +61,11 @@ async function TableauDeBord({ searchParams }: { searchParams: PageProps<"/table
   if (profil.role !== "chef") redirect("/mes-conges");
 
   const aujourdhui = new Date();
-  const anneeCourante = aujourdhui.getFullYear();
-  const anneesProposees = [anneeCourante, anneeCourante + 1];
+  const anneesProposees = referencesProposees(aujourdhui);
+  const anneeCourante = anneesProposees[0];
   const params = await searchParams;
-  const anneeDemandee = Number(params.annee);
-  const annee = anneesProposees.includes(anneeDemandee) ? anneeDemandee : anneeCourante;
+  const annee = choisirReference(params.annee, anneesProposees);
+  const libelle = libelleReference(annee);
   const vue: Vue = VUES.find((v) => v === params.vue) ?? "semaine";
   const lien = (a: number, v: Vue) => `/tableau-de-bord?annee=${a}&vue=${v}`;
 
@@ -83,7 +89,7 @@ async function TableauDeBord({ searchParams }: { searchParams: PageProps<"/table
       .sort((a, b) => a.localeCompare(b, "fr"))
       .join(", ");
 
-  const jours = joursDeLAnnee(annee);
+  const jours = joursDeLaReference(annee);
   const detail = absentsDetailParJour(liste, jours);
   const plages = plagesEnAlerte(jours, detail, seuil);
   const joursEnAlerte = plages.reduce((total, p) => total + p.joursEnAlerte, 0);
@@ -104,7 +110,10 @@ async function TableauDeBord({ searchParams }: { searchParams: PageProps<"/table
       <EnTete profil={profil} />
       <main className="mx-auto w-full max-w-[1280px] p-8">
         <div className="mb-6 flex flex-wrap items-center gap-4">
-          <h1 className="mr-auto text-[32px] font-bold">Tableau de bord {annee}</h1>
+          <div className="mr-auto">
+            <h1 className="text-[32px] font-bold">Tableau de bord {libelle}</h1>
+            <p className="text-sm text-texte-doux">Période de référence {libelleReferenceLong(annee)}</p>
+          </div>
           <BadgeStatut statut={statut} />
           <OngletsAnnee annees={anneesProposees} active={annee} lien={(a) => lien(a, vue)} />
         </div>
@@ -136,7 +145,7 @@ async function TableauDeBord({ searchParams }: { searchParams: PageProps<"/table
                 valeur={absentsAujourdhui ? absentsAujourdhui.length : "—"}
                 detail={
                   !absentsAujourdhui
-                    ? `Année ${annee} à venir`
+                    ? `Période ${libelle} à venir`
                     : jours.find((j) => j.iso === isoAujourdhui)?.estDimanche
                       ? "Dimanche : non compté"
                       : absentsAujourdhui.length > 0
@@ -153,7 +162,7 @@ async function TableauDeBord({ searchParams }: { searchParams: PageProps<"/table
                     Chevauchements signalés
                   </h2>
                   {plages.length === 0 ? (
-                    <EtatVide icone={CircleCheck} titre={`Aucun chevauchement en ${annee}.`}>
+                    <EtatVide icone={CircleCheck} titre={`Aucun chevauchement en ${libelle}.`}>
                       Aucun jour n&apos;atteint le seuil de {seuil} absents.
                     </EtatVide>
                   ) : (
@@ -203,7 +212,7 @@ async function TableauDeBord({ searchParams }: { searchParams: PageProps<"/table
                     </nav>
                   </div>
                   {liste.length === 0 ? (
-                    <EtatVide icone={CalendarX} titre={`Aucune période saisie pour ${annee}.`}>
+                    <EtatVide icone={CalendarX} titre={`Aucune période saisie pour ${libelle}.`}>
                       Les chiffres apparaîtront dès que les employés auront saisi leurs congés.
                     </EtatVide>
                   ) : (

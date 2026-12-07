@@ -10,6 +10,12 @@ import { Message } from "@/components/ui/Message";
 import { OngletsAnnee } from "@/components/ui/OngletsAnnee";
 import { classesPanneau } from "@/components/ui/styles";
 import { estModifiableParEmploye, totauxParType } from "@/lib/regles/periodes";
+import {
+  choisirReference,
+  libelleReference,
+  libelleReferenceLong,
+  referencesProposees,
+} from "@/lib/regles/reference";
 import { creerClientSupabase } from "@/lib/supabase/server";
 import { getProfilCourant } from "@/lib/supabase/session";
 import { TYPES_CONGE, type Periode, type StatutPrevisionnel } from "@/types";
@@ -32,12 +38,11 @@ async function MesConges({ searchParams }: { searchParams: PageProps<"/mes-conge
   // Contenu propre à l'utilisateur et à la date du jour : calculé à chaque requête.
   await connection();
   const profil = await getProfilCourant();
-  const anneeCourante = new Date().getFullYear();
-  const anneesProposees = [anneeCourante, anneeCourante + 1];
-
+  // Période de référence : du 1er mai au 30 avril, identifiée par son année de début.
+  const anneesProposees = referencesProposees();
   const { annee: anneeParam } = await searchParams;
-  const anneeDemandee = Number(anneeParam);
-  const annee = anneesProposees.includes(anneeDemandee) ? anneeDemandee : anneeCourante;
+  const annee = choisirReference(anneeParam, anneesProposees);
+  const libelle = libelleReference(annee);
 
   const supabase = await creerClientSupabase();
   const [{ data: previsionnel }, { data: periodes, error }] = await Promise.all([
@@ -60,14 +65,17 @@ async function MesConges({ searchParams }: { searchParams: PageProps<"/mes-conge
       <EnTete profil={profil} />
       <main className="mx-auto w-full max-w-[1280px] p-8">
         <div className="mb-6 flex flex-wrap items-center gap-4">
-          <h1 className="mr-auto text-[32px] font-bold">Mes congés {annee}</h1>
+          <div className="mr-auto">
+            <h1 className="text-[32px] font-bold">Mes congés {libelle}</h1>
+            <p className="text-sm text-texte-doux">Période de référence {libelleReferenceLong(annee)}</p>
+          </div>
           <BadgeStatut statut={statut} />
           <OngletsAnnee annees={anneesProposees} active={annee} lien={(a) => `/mes-conges?annee=${a}`} />
         </div>
 
         {!modifiable && (
           <Message variante="info" icone={Lock} className="mb-6">
-            Le prévisionnel {annee} a été validé par votre chef de service. Vos périodes ne sont plus
+            Le prévisionnel {libelle} a été validé par votre chef de service. Vos périodes ne sont plus
             modifiables. Pour tout changement, contactez-le.
           </Message>
         )}
@@ -89,7 +97,7 @@ async function MesConges({ searchParams }: { searchParams: PageProps<"/mes-conge
                 Impossible de charger vos périodes. Rechargez la page dans un instant.
               </Message>
             ) : liste.length === 0 ? (
-              <EtatVide icone={CalendarPlus} titre={`Aucune période prévue pour ${annee}.`}>
+              <EtatVide icone={CalendarPlus} titre={`Aucune période prévue pour ${libelle}.`}>
                 {modifiable && "Ajoutez votre première période avec le formulaire « Nouvelle période »."}
               </EtatVide>
             ) : (
@@ -112,7 +120,7 @@ async function MesConges({ searchParams }: { searchParams: PageProps<"/mes-conge
             )}
             <section className={`${classesPanneau} self-start`} aria-labelledby="titre-recap">
               <h2 id="titre-recap" className="mb-4 text-xl font-bold">
-                Récapitulatif {annee}
+                Récapitulatif {libelle}
               </h2>
               <ul className="flex flex-col">
                 {TYPES_CONGE.map((t) => (
