@@ -15,7 +15,8 @@ import { BadgeType } from "@/components/ui/BadgeType";
 import { ChargementPage } from "@/components/ui/ChargementPage";
 import { EnTete } from "@/components/ui/EnTete";
 import { anneauFocus, classesBouton, classesPanneau } from "@/components/ui/styles";
-import { libelleReference, libelleReferenceLong, referencesProposees } from "@/lib/regles/reference";
+import { libelleReference, libelleReferenceLong } from "@/lib/regles/reference";
+import { lireReferencesOuvertes } from "@/lib/supabase/references";
 import { getProfilCourant } from "@/lib/supabase/session";
 import { LIBELLES_TYPE, TYPES_CONGE } from "@/types";
 
@@ -67,7 +68,7 @@ async function Aide() {
   const profil = await getProfilCourant();
   const estChef = profil.role === "chef";
   const prenom = profil.prenom?.trim();
-  const ouvertes = referencesProposees();
+  const ouvertes = (await lireReferencesOuvertes()) ?? [];
 
   return (
     <>
@@ -95,9 +96,12 @@ async function Aide() {
               mai, saisissez deux périodes.
             </p>
             <p>
-              {ouvertes.length === 1
-                ? `La période ouverte à la saisie va ${libelleReferenceLong(ouvertes[0])}.`
-                : `Périodes ouvertes à la saisie : ${ouvertes.map(libelleReference).join(", ")}.`}
+              {ouvertes.length === 0
+                ? "Aucune période n'est ouverte à la saisie pour l'instant."
+                : ouvertes.length === 1
+                  ? `La période ouverte à la saisie va ${libelleReferenceLong(ouvertes[0])}.`
+                  : `Périodes ouvertes à la saisie : ${ouvertes.map(libelleReference).join(", ")}.`}
+              {estChef && " Vous choisissez les périodes ouvertes dans le Tableau de bord."}
             </p>
           </Rubrique>
         </div>

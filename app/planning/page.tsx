@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, Users } from "lucide-react";
+import { CalendarOff, ChevronLeft, ChevronRight, Users } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
@@ -22,6 +22,7 @@ import {
 } from "@/lib/regles/reference";
 import { SEUIL_PAR_DEFAUT } from "@/lib/regles/tableau";
 import { creerClientSupabase } from "@/lib/supabase/server";
+import { lireReferencesOuvertes } from "@/lib/supabase/references";
 import { getProfilCourant } from "@/lib/supabase/session";
 import { TYPES_CONGE, type Periode, type StatutPrevisionnel } from "@/types";
 import { BoutonValidation } from "./BoutonValidation";
@@ -52,9 +53,12 @@ async function Planning({ searchParams }: { searchParams: PageProps<"/planning">
 
   const aujourdhui = new Date();
   // Période de référence (1er mai – 30 avril), identifiée par son année de début.
-  const anneesProposees = referencesProposees();
+  // Le chef voit toutes les périodes candidates, ouvertes ou fermées.
+  const ouvertes = await lireReferencesOuvertes();
+  const anneesProposees = referencesProposees(true, ouvertes ?? [], aujourdhui);
   const params = await searchParams;
-  const annee = choisirReference(params.annee, anneesProposees);
+  const annee = choisirReference(params.annee, anneesProposees, ouvertes ?? [], aujourdhui) ?? referenceCourante(aujourdhui);
+  const ouverte = ouvertes?.includes(annee) ?? false;
   const libelle = libelleReference(annee);
   // Les 12 mois de la période, de mai à avril. `mois` reste le numéro du mois (1 à 12).
   const listeMois = moisDeReference(annee);
@@ -150,6 +154,16 @@ async function Planning({ searchParams }: { searchParams: PageProps<"/planning">
           <BoutonValidation key={`${annee}-${statut}`} annee={annee} statut={statut} />
         </div>
 
+        {ouvertes && !ouverte && (
+          <Message variante="info" icone={CalendarOff} className="mb-4">
+            Cette période est fermée : les employés ne la voient pas. Ouvrez-la depuis le{" "}
+            <Link href={`/tableau-de-bord?annee=${annee}`} className={`rounded-ds font-medium text-primaire underline ${anneauFocus}`}>
+              Tableau de bord
+            </Link>
+            .
+          </Message>
+        )}
+
         <nav className="mb-6 flex flex-wrap gap-2" aria-label="Choix du mois">
           {listeMois.map((m) => (
             <Link
@@ -163,7 +177,7 @@ async function Planning({ searchParams }: { searchParams: PageProps<"/planning">
           ))}
         </nav>
 
-        {erreurProfils || erreurPeriodes ? (
+        {erreurProfils || erreurPeriodes || !ouvertes ? (
           <Message variante="erreur">Impossible de charger le planning. Rechargez la page dans un instant.</Message>
         ) : lignes.length === 0 ? (
           <section className={classesPanneau}>

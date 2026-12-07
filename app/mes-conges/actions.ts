@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { validerPeriode } from "@/lib/regles/periodes";
-import { estPeriodeOuverte } from "@/lib/regles/reference";
+import { estAnneeValide } from "@/lib/regles/reference";
 import { getProfilCourant } from "@/lib/supabase/session";
 import { creerClientSupabase } from "@/lib/supabase/server";
 import type { EtatAction } from "@/types";
@@ -20,7 +20,7 @@ function lireSaisie(formData: FormData) {
 
 function lireAnnee(formData: FormData): number | null {
   const annee = Number(formData.get("annee"));
-  return Number.isInteger(annee) && estPeriodeOuverte(annee) ? annee : null;
+  return estAnneeValide(annee) ? annee : null;
 }
 
 /** Traduit une erreur de la base en message compréhensible. */
@@ -29,7 +29,7 @@ function messageErreurBase(code: string | undefined): string {
     case "23P01":
       return "Cette période chevauche une autre de vos périodes.";
     case "42501":
-      return "Le prévisionnel de cette période est validé : vos périodes ne sont plus modifiables.";
+      return "Cette période n'est plus modifiable (période fermée ou prévisionnel validé).";
     case "23514":
       return "Les dates saisies ne sont pas valides.";
     default:
@@ -37,18 +37,25 @@ function messageErreurBase(code: string | undefined): string {
   }
 }
 
-async function previsionnelOuvert(annee: number): Promise<boolean> {
+/**
+ * Vérifie que la période de référence accepte les changements : ouverte par le chef
+ * (sauf pour le chef lui-même) et prévisionnel non validé. Renvoie le message de refus, ou null.
+ */
+async function refusVerrouillage(annee: number, estChef: boolean): Promise<string | null> {
   const supabase = await creerClientSupabase();
   const { data } = await supabase
     .from("previsionnels")
-    .select("statut")
+    .select("statut, ouverte")
     .eq("annee", annee)
     .maybeSingle();
-  return !data || data.statut === "ouvert";
+  if (!estChef && !data?.ouverte) return MESSAGE_FERMEE;
+  if (data?.statut === "valide") return MESSAGE_VERROUILLE;
+  return null;
 }
 
 const MESSAGE_VERROUILLE =
   "Le prévisionnel de cette période est validé : vos périodes ne sont plus modifiables.";
+const MESSAGE_FERMEE = "Cette période de référence n'est pas ouverte à la saisie.";
 
 export async function creerPeriode(_etat: EtatAction, formData: FormData): Promise<EtatAction> {
   const profil = await getProfilCourant();
@@ -59,9 +66,8 @@ export async function creerPeriode(_etat: EtatAction, formData: FormData): Promi
   const resultat = validerPeriode(valeurs, annee);
   if (!resultat.ok) return { ...resultat.etat, valeurs };
 
-  if (!(await previsionnelOuvert(annee))) {
-    return { ok: false, message: MESSAGE_VERROUILLE, valeurs };
-  }
+  const refus = await refusVerrouillage(annee, profil.role === "chef");
+  if (refus) return { ok: false, message: refus, valeurs };
 
   const supabase = await creerClientSupabase();
   const { error } = await supabase
@@ -84,9 +90,8 @@ export async function modifierPeriode(_etat: EtatAction, formData: FormData): Pr
   const resultat = validerPeriode(valeurs, annee);
   if (!resultat.ok) return { ...resultat.etat, valeurs };
 
-  if (!(await previsionnelOuvert(annee))) {
-    return { ok: false, message: MESSAGE_VERROUILLE, valeurs };
-  }
+  const refus = await refusVerrouillage(annee, profil.role === "chef");
+  if (refus) return { ok: false, message: refus, valeurs };
 
   const supabase = await creerClientSupabase();
   const { data, error } = await supabase
@@ -109,7 +114,8 @@ export async function supprimerPeriode(_etat: EtatAction, formData: FormData): P
   const annee = lireAnnee(formData);
   if (!id || !annee) return { ok: false, message: "Période introuvable." };
 
-  if (!(await previsionnelOuvert(annee))) return { ok: false, message: MESSAGE_VERROUILLE };
+  const refus = await refusVerrouillage(annee, profil.role === "chef");
+  if (refus) return { ok: false, message: refus };
 
   const supabase = await creerClientSupabase();
   const { data, error } = await supabase

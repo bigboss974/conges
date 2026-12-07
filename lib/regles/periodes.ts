@@ -65,9 +65,12 @@ export function validerPeriode(
   return { ok: true, saisie: { date_debut: debut, date_fin: fin, type: type as TypeConge } };
 }
 
-/** Un employé peut modifier ses périodes tant que le prévisionnel de la période de référence est ouvert. */
-export function estModifiableParEmploye(statut: "ouvert" | "valide"): boolean {
-  return statut === "ouvert";
+/**
+ * Un employé peut modifier ses périodes si la période de référence est ouverte par le chef
+ * et que son prévisionnel n'est pas encore validé.
+ */
+export function estModifiableParEmploye(statut: "ouvert" | "valide", ouverte: boolean): boolean {
+  return ouverte && statut === "ouvert";
 }
 
 /** Total de jours ouvrables par type, pour le récapitulatif de l'employé. */

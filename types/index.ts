@@ -40,6 +40,8 @@ export type Previsionnel = {
   annee: number;
   statut: StatutPrevisionnel;
   seuil_alerte: number;
+  /** Période ouverte aux employés (choisie par le chef). */
+  ouverte: boolean;
 };
 
 /** Résultat renvoyé par une action de formulaire. */

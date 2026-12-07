@@ -1,4 +1,4 @@
-import { CalendarX, CircleAlert, CircleCheck, Users } from "lucide-react";
+import { CalendarOff, CalendarX, CircleAlert, CircleCheck, Users } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
@@ -34,8 +34,10 @@ import {
   type Vue,
 } from "@/lib/regles/tableau";
 import { creerClientSupabase } from "@/lib/supabase/server";
+import { lireReferencesOuvertes } from "@/lib/supabase/references";
 import { getProfilCourant } from "@/lib/supabase/session";
 import type { Periode, StatutPrevisionnel } from "@/types";
+import { FormulairePeriodesOuvertes } from "./FormulairePeriodesOuvertes";
 import { FormulaireSeuil } from "./FormulaireSeuil";
 
 export default function PageTableauDeBord({ searchParams }: PageProps<"/tableau-de-bord">) {
@@ -62,10 +64,13 @@ async function TableauDeBord({ searchParams }: { searchParams: PageProps<"/table
   if (profil.role !== "chef") redirect("/mes-conges");
 
   const aujourdhui = new Date();
-  const anneesProposees = referencesProposees();
+  // Le chef voit toutes les périodes candidates, ouvertes ou fermées.
+  const ouvertes = await lireReferencesOuvertes();
+  const anneesProposees = referencesProposees(true, ouvertes ?? [], aujourdhui);
   const anneeCourante = referenceCourante(aujourdhui);
   const params = await searchParams;
-  const annee = choisirReference(params.annee, anneesProposees);
+  const annee = choisirReference(params.annee, anneesProposees, ouvertes ?? [], aujourdhui) ?? anneeCourante;
+  const ouverte = ouvertes?.includes(annee) ?? false;
   const libelle = libelleReference(annee);
   const vue: Vue = VUES.find((v) => v === params.vue) ?? "semaine";
   const lien = (a: number, v: Vue) => `/tableau-de-bord?annee=${a}&vue=${v}`;
@@ -104,7 +109,7 @@ async function TableauDeBord({ searchParams }: { searchParams: PageProps<"/table
         ? syntheseParMois(jours, detail, seuil)
         : syntheseParSemaine(jours, detail, seuil);
 
-  const erreur = erreurProfils || erreurPeriodes;
+  const erreur = erreurProfils || erreurPeriodes || !ouvertes;
 
   return (
     <>
@@ -118,6 +123,13 @@ async function TableauDeBord({ searchParams }: { searchParams: PageProps<"/table
           <BadgeStatut statut={statut} />
           <OngletsAnnee annees={anneesProposees} active={annee} lien={(a) => lien(a, vue)} />
         </div>
+
+        {ouvertes && !ouverte && (
+          <Message variante="info" icone={CalendarOff} className="mb-6">
+            Cette période est fermée : les employés ne la voient pas. Cochez-la dans « Périodes ouvertes » pour
+            l&apos;ouvrir.
+          </Message>
+        )}
 
         {erreur ? (
           <Message variante="erreur">Impossible de charger le tableau de bord. Rechargez la page dans un instant.</Message>
@@ -228,6 +240,16 @@ async function TableauDeBord({ searchParams }: { searchParams: PageProps<"/table
                     Seuil d&apos;alerte
                   </h2>
                   <FormulaireSeuil key={`${annee}-${seuil}`} annee={annee} seuil={seuil} />
+                </section>
+                <section className={classesPanneau} aria-labelledby="titre-periodes-ouvertes">
+                  <h2 id="titre-periodes-ouvertes" className="mb-4 text-xl font-bold">
+                    Périodes ouvertes
+                  </h2>
+                  <FormulairePeriodesOuvertes
+                    key={(ouvertes ?? []).join("-")}
+                    candidates={anneesProposees}
+                    ouvertes={ouvertes ?? []}
+                  />
                 </section>
                 {Object.keys(nomParId).length === 0 && (
                   <section className={classesPanneau}>

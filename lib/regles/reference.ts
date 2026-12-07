@@ -19,26 +19,44 @@ export function referenceCourante(d: Date = new Date()): number {
 }
 
 /**
- * Périodes de référence ouvertes dans l'application (onglets, saisie, planning, tableau de bord).
- * Pour l'instant, seule « 2027-2028 » (1er mai 2027 – 30 avril 2028) est proposée.
- * Pour en ouvrir une autre, ajoutez ou changez son année de début ici.
+ * Périodes que le chef peut ouvrir ou consulter : la précédente, celle en cours et les deux suivantes.
+ * Les périodes ouvertes sont choisies par le chef (colonne previsionnels.ouverte).
  */
-export const PERIODES_OUVERTES: readonly number[] = [2027];
-
-/** Vrai si la période de référence est ouverte à la saisie. */
-export function estPeriodeOuverte(annee: number): boolean {
-  return PERIODES_OUVERTES.includes(annee);
+export function periodesCandidates(d: Date = new Date()): number[] {
+  const courante = referenceCourante(d);
+  return [courante - 1, courante, courante + 1, courante + 2];
 }
 
-/** Périodes proposées dans les onglets. */
-export function referencesProposees(): number[] {
-  return [...PERIODES_OUVERTES];
+/**
+ * Périodes proposées dans les onglets, triées.
+ * Employé : seulement les périodes ouvertes. Chef : les candidates et toutes les périodes ouvertes.
+ */
+export function referencesProposees(estChef: boolean, ouvertes: number[], d: Date = new Date()): number[] {
+  const liste = estChef ? [...periodesCandidates(d), ...ouvertes] : ouvertes;
+  return [...new Set(liste)].sort((a, b) => a - b);
 }
 
-/** Lit l'année demandée dans l'adresse et retombe sur la première période proposée si elle ne l'est pas. */
-export function choisirReference(brut: unknown, proposees: number[]): number {
+/**
+ * Lit l'année demandée dans l'adresse. Sinon : la première période ouverte proposée,
+ * puis la période en cours, puis la première proposée.
+ */
+export function choisirReference(
+  brut: unknown,
+  proposees: number[],
+  ouvertes: number[],
+  d: Date = new Date(),
+): number | null {
   const demandee = Number(brut);
-  return proposees.includes(demandee) ? demandee : proposees[0];
+  if (proposees.includes(demandee)) return demandee;
+  const ouverte = proposees.find((a) => ouvertes.includes(a));
+  if (ouverte !== undefined) return ouverte;
+  const courante = referenceCourante(d);
+  return proposees.includes(courante) ? courante : (proposees[0] ?? null);
+}
+
+/** Vérifie l'année d'une période de référence reçue d'un formulaire. */
+export function estAnneeValide(annee: number): boolean {
+  return Number.isInteger(annee) && annee >= 2000 && annee <= 2100;
 }
 
 /** Premier et dernier jour de la période, au format AAAA-MM-JJ. */

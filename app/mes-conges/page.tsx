@@ -1,4 +1,4 @@
-import { CalendarPlus, Lock } from "lucide-react";
+import { CalendarOff, CalendarPlus, Lock } from "lucide-react";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { BadgeStatut } from "@/components/ui/BadgeStatut";
@@ -17,6 +17,7 @@ import {
   referencesProposees,
 } from "@/lib/regles/reference";
 import { creerClientSupabase } from "@/lib/supabase/server";
+import { lireReferencesOuvertes } from "@/lib/supabase/references";
 import { getProfilCourant } from "@/lib/supabase/session";
 import { TYPES_CONGE, type Periode, type StatutPrevisionnel } from "@/types";
 import { FormulairePeriode } from "./FormulairePeriode";
@@ -38,11 +39,41 @@ async function MesConges({ searchParams }: { searchParams: PageProps<"/mes-conge
   // Contenu propre à l'utilisateur et à la date du jour : calculé à chaque requête.
   await connection();
   const profil = await getProfilCourant();
+  const estChef = profil.role === "chef";
   // Période de référence : du 1er mai au 30 avril, identifiée par son année de début.
-  const anneesProposees = referencesProposees();
+  // L'employé ne voit que les périodes ouvertes par le chef.
+  const ouvertes = await lireReferencesOuvertes();
+  if (!ouvertes) {
+    return (
+      <>
+        <EnTete profil={profil} />
+        <main className="mx-auto w-full max-w-[1280px] p-8">
+          <h1 className="mb-6 text-[32px] font-bold">Mes congés</h1>
+          <Message variante="erreur">Impossible de charger vos congés. Rechargez la page dans un instant.</Message>
+        </main>
+      </>
+    );
+  }
+  const anneesProposees = referencesProposees(estChef, ouvertes);
   const { annee: anneeParam } = await searchParams;
-  const annee = choisirReference(anneeParam, anneesProposees);
+  const annee = choisirReference(anneeParam, anneesProposees, ouvertes);
+  if (annee === null) {
+    return (
+      <>
+        <EnTete profil={profil} />
+        <main className="mx-auto w-full max-w-[1280px] p-8">
+          <h1 className="mb-6 text-[32px] font-bold">Mes congés</h1>
+          <section className={classesPanneau}>
+            <EtatVide icone={CalendarOff} titre="Aucune période ouverte à la saisie pour l'instant.">
+              Votre chef de service ouvrira la prochaine période de référence. Revenez plus tard.
+            </EtatVide>
+          </section>
+        </main>
+      </>
+    );
+  }
   const libelle = libelleReference(annee);
+  const ouverte = ouvertes.includes(annee);
 
   const supabase = await creerClientSupabase();
   const [{ data: previsionnel }, { data: periodes, error }] = await Promise.all([
@@ -56,7 +87,8 @@ async function MesConges({ searchParams }: { searchParams: PageProps<"/mes-conge
   ]);
 
   const statut: StatutPrevisionnel = previsionnel?.statut ?? "ouvert";
-  const modifiable = estModifiableParEmploye(statut);
+  // Le chef peut saisir ses propres congés même dans une période fermée (mais pas validée).
+  const modifiable = estModifiableParEmploye(statut, ouverte || estChef);
   const liste = (periodes ?? []) as Periode[];
   const totaux = totauxParType(liste);
 
@@ -72,6 +104,12 @@ async function MesConges({ searchParams }: { searchParams: PageProps<"/mes-conge
           <BadgeStatut statut={statut} />
           <OngletsAnnee annees={anneesProposees} active={annee} lien={(a) => `/mes-conges?annee=${a}`} />
         </div>
+
+        {estChef && !ouverte && (
+          <Message variante="info" icone={CalendarOff} className="mb-6">
+            Cette période est fermée : les employés ne la voient pas. Ouvrez-la depuis le Tableau de bord.
+          </Message>
+        )}
 
         {!modifiable && (
           <Message variante="info" icone={Lock} className="mb-6">
