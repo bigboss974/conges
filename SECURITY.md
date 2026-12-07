@@ -33,7 +33,7 @@ Règles de sécurité du projet. Elles complètent AGENTS.md et passent avant to
 
 ## 6. Cycle de vie des données (RGPD)
 - Départ d'un employé : le chef désactive son compte. L'employé ne peut plus se connecter. Ses périodes restent dans les prévisionnels passés.
-- Conservation : l'année en cours et l'année précédente. Les prévisionnels plus anciens sont supprimés avec leurs périodes.
+- Conservation : la période de référence en cours et la précédente (une période de référence va du 1er mai au 30 avril). Les prévisionnels plus anciens sont supprimés avec leurs périodes.
 - Aucune donnée n'est envoyée à un service tiers, hors Supabase et Vercel.
 
 ## 7. Avant chaque mise en ligne

@@ -58,7 +58,7 @@ supabase/migrations/  # création et évolution des tables, en SQL
 - Un employé ne voit et ne modifie que ses propres périodes, et seulement si la période de référence est ouverte par le chef et que son prévisionnel est `ouvert` (non validé). Sans ligne dans `previsionnels`, une période est fermée.
 - Le chef voit et modifie toutes les périodes, à tout moment.
 - Seul le chef peut valider ou rouvrir un prévisionnel, ouvrir ou fermer une période de référence, changer le seuil, créer ou désactiver des comptes.
-- Seul le chef peut supprimer un prévisionnel (et ses périodes), après confirmation, et uniquement s'il a plus d'un an (voir `SECURITY.md`).
+- Seul le chef peut supprimer un prévisionnel (et ses périodes), après confirmation, et uniquement s'il est antérieur à la période de référence précédente (voir `SECURITY.md`).
 
 ## 5. Parcours des données
 **Saisie d'une période :**
