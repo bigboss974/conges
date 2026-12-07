@@ -21,7 +21,7 @@ export async function connexion(_etat: EtatConnexion, formData: FormData): Promi
     return { message: "E-mail ou mot de passe incorrect." };
   }
 
-  redirect("/mes-conges");
+  redirect("/aide");
 }
 
 export async function deconnexion() {

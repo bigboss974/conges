@@ -10,7 +10,7 @@ export function LienNav({ href, children }: { href: string; children: React.Reac
     <Link
       href={href}
       aria-current={actif ? "page" : undefined}
-      className={`rounded-ds px-4 py-2 text-[15px] font-medium transition-colors ${anneauFocus} ${
+      className={`inline-flex items-center gap-2 rounded-ds px-4 py-2 text-[15px] font-medium transition-colors ${anneauFocus} ${
         actif ? "bg-white/15 text-white" : "text-secondaire hover:bg-white/15 hover:text-white"
       }`}
     >

@@ -1,4 +1,4 @@
-import { LogOut } from "lucide-react";
+import { CircleHelp, LogOut } from "lucide-react";
 import { deconnexion } from "@/app/connexion/actions";
 import type { Profil } from "@/types";
 import { LienNav } from "./LienNav";
@@ -22,6 +22,10 @@ export function EnTete({ profil }: { profil: Profil }) {
         <LienNav href="/mes-conges">Mes congés</LienNav>
       </nav>
       <div className="ml-auto flex items-center gap-4 text-sm text-secondaire">
+        <LienNav href="/aide">
+          <CircleHelp size={16} aria-hidden />
+          Aide
+        </LienNav>
         <span>
           {nomAffiche} · {estChef ? "Chef de service" : "Employé"}
         </span>

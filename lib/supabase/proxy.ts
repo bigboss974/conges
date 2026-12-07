@@ -51,7 +51,7 @@ export async function mettreAJourSession(request: NextRequest) {
   // Déjà connecté : inutile de revoir la page de connexion.
   if (connecte && pathname === "/connexion") {
     const url = request.nextUrl.clone();
-    url.pathname = "/mes-conges";
+    url.pathname = "/aide";
     url.search = "";
     return NextResponse.redirect(url);
   }

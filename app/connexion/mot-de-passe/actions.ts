@@ -29,5 +29,5 @@ export async function definirMotDePasse(_etat: EtatMotDePasse, formData: FormDat
     return { message: "Le mot de passe n'a pas pu être enregistré. Réessayez dans un instant." };
   }
 
-  redirect("/mes-conges");
+  redirect("/aide");
 }
