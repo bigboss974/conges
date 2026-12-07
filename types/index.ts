@@ -7,7 +7,8 @@ export const LIBELLES_TYPE: Record<TypeConge, string> = {
   RECUP: "Récupération",
 };
 
-export type Role = "employe" | "chef";
+/** chef : chef de service titulaire ; adjoint : remplaçant nommé par le chef, mêmes droits que lui. */
+export type Role = "employe" | "chef" | "adjoint";
 
 export type Profil = {
   id: string;

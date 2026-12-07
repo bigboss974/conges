@@ -8,12 +8,13 @@ import { EnTete } from "@/components/ui/EnTete";
 import { EtatVide } from "@/components/ui/EtatVide";
 import { Message } from "@/components/ui/Message";
 import { classesPanneau } from "@/components/ui/styles";
-import { etatCompte } from "@/lib/regles/employes";
+import { aDroitsChef, estChefTitulaire, etatCompte, LIBELLES_ROLE } from "@/lib/regles/employes";
 import { invitationConfiguree } from "@/lib/supabase/admin";
 import { creerClientSupabase } from "@/lib/supabase/server";
 import { getProfilCourant } from "@/lib/supabase/session";
 import type { CompteEmploye } from "@/types";
 import { BoutonActivation } from "./BoutonActivation";
+import { BoutonAdjoint } from "./BoutonAdjoint";
 import { FormulaireInvitation } from "./FormulaireInvitation";
 
 export default function PageEmployes() {
@@ -36,7 +37,7 @@ function formaterJour(iso: string | null): string {
 async function Employes() {
   await connection();
   const profil = await getProfilCourant();
-  if (profil.role !== "chef") redirect("/mes-conges");
+  if (!aDroitsChef(profil.role)) redirect("/mes-conges");
 
   const supabase = await creerClientSupabase();
   const { data, error } = await supabase
@@ -46,7 +47,9 @@ async function Employes() {
     .order("prenom");
 
   const comptes = (data ?? []) as CompteEmploye[];
-  const nbActifs = comptes.filter((c) => c.actif && c.role === "employe").length;
+  // L'adjoint reste un employé du service : seul le chef titulaire n'est pas compté.
+  const nbActifs = comptes.filter((c) => c.actif && c.role !== "chef").length;
+  const titulaire = estChefTitulaire(profil.role);
   const configure = invitationConfiguree();
 
   return (
@@ -94,8 +97,8 @@ async function Employes() {
                       <tr key={c.id} className="border-b border-bordure transition-colors last:border-b-0 hover:bg-fond">
                         <td className="py-4 pl-2 font-medium">
                           {nom}
-                          {c.role === "chef" && (
-                            <span className="ml-2 text-sm font-normal text-texte-doux">Chef de service</span>
+                          {c.role !== "employe" && (
+                            <span className="ml-2 text-sm font-normal text-texte-doux">{LIBELLES_ROLE[c.role]}</span>
                           )}
                         </td>
                         <td className="py-4 text-sm">{c.email}</td>
@@ -104,7 +107,14 @@ async function Employes() {
                         </td>
                         <td className="py-4 text-sm text-texte-doux">{formaterJour(c.derniere_connexion)}</td>
                         <td className="py-4 pr-2 text-right">
-                          {!estMoi && <BoutonActivation id={c.id} nom={nom} actif={c.actif} />}
+                          <div className="flex items-start justify-end gap-2">
+                            {/* Seul le chef titulaire nomme l'adjoint, parmi les employés actifs. */}
+                            {titulaire && c.actif && c.role !== "chef" && (
+                              <BoutonAdjoint id={c.id} nom={nom} estAdjoint={c.role === "adjoint"} />
+                            )}
+                            {/* Le compte du chef titulaire ne peut pas être désactivé. */}
+                            {!estMoi && c.role !== "chef" && <BoutonActivation id={c.id} nom={nom} actif={c.actif} />}
+                          </div>
                         </td>
                       </tr>
                     );

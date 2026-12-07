@@ -39,6 +39,7 @@ import { getProfilCourant } from "@/lib/supabase/session";
 import type { Periode, StatutPrevisionnel } from "@/types";
 import { FormulairePeriodesOuvertes } from "./FormulairePeriodesOuvertes";
 import { FormulaireSeuil } from "./FormulaireSeuil";
+import { aDroitsChef } from "@/lib/regles/employes";
 
 export default function PageTableauDeBord({ searchParams }: PageProps<"/tableau-de-bord">) {
   return (
@@ -61,7 +62,7 @@ function plage(debut: string, fin: string): string {
 async function TableauDeBord({ searchParams }: { searchParams: PageProps<"/tableau-de-bord">["searchParams"] }) {
   await connection();
   const profil = await getProfilCourant();
-  if (profil.role !== "chef") redirect("/mes-conges");
+  if (!aDroitsChef(profil.role)) redirect("/mes-conges");
 
   const aujourdhui = new Date();
   // Le chef voit toutes les périodes candidates, ouvertes ou fermées.

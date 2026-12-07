@@ -19,6 +19,7 @@ import { libelleReference, libelleReferenceLong } from "@/lib/regles/reference";
 import { lireReferencesOuvertes } from "@/lib/supabase/references";
 import { getProfilCourant } from "@/lib/supabase/session";
 import { LIBELLES_TYPE, TYPES_CONGE } from "@/types";
+import { aDroitsChef } from "@/lib/regles/employes";
 
 export default function PageAide() {
   return (
@@ -66,7 +67,7 @@ function Rubrique({
 async function Aide() {
   await connection();
   const profil = await getProfilCourant();
-  const estChef = profil.role === "chef";
+  const estChef = aDroitsChef(profil.role);
   const prenom = profil.prenom?.trim();
   const ouvertes = (await lireReferencesOuvertes()) ?? [];
 
@@ -179,6 +180,10 @@ async function Aide() {
                   mot de passe.
                 </p>
                 <p>Désactivez le compte d&apos;une personne qui quitte le service : elle ne peut plus se connecter.</p>
+                <p>
+                  Pendant votre absence, nommez un adjoint remplaçant : il a les mêmes droits que vous jusqu&apos;à ce
+                  que vous les lui retiriez. Un seul adjoint à la fois.
+                </p>
               </Rubrique>
             </div>
           </>

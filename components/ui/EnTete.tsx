@@ -3,10 +3,11 @@ import { deconnexion } from "@/app/connexion/actions";
 import type { Profil } from "@/types";
 import { LienNav } from "./LienNav";
 import { anneauFocus } from "./styles";
+import { aDroitsChef, LIBELLES_ROLE } from "@/lib/regles/employes";
 
 /** En-tête bleu marine avec le menu. Les liens du chef n'apparaissent que pour lui. */
 export function EnTete({ profil }: { profil: Profil }) {
-  const estChef = profil.role === "chef";
+  const estChef = aDroitsChef(profil.role);
   const nomAffiche = [profil.prenom, profil.nom].filter(Boolean).join(" ") || "Mon compte";
 
   return (
@@ -27,7 +28,7 @@ export function EnTete({ profil }: { profil: Profil }) {
           Aide
         </LienNav>
         <span>
-          {nomAffiche} · {estChef ? "Chef de service" : "Employé"}
+          {nomAffiche} · {LIBELLES_ROLE[profil.role]}
         </span>
         <form action={deconnexion}>
           <button

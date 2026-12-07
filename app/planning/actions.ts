@@ -6,13 +6,14 @@ import { creerClientSupabase } from "@/lib/supabase/server";
 import { getProfilCourant } from "@/lib/supabase/session";
 import { estAnneeValide, libelleReference } from "@/lib/regles/reference";
 import type { EtatAction, StatutPrevisionnel } from "@/types";
+import { aDroitsChef } from "@/lib/regles/employes";
 
 // Actions du chef. Le chef peut modifier toutes les périodes, même prévisionnel validé
 // (voir PRD, fonctionnalité 8). Le RLS le vérifie aussi en base.
 
 async function exigerChef() {
   const profil = await getProfilCourant();
-  return profil.role === "chef" ? profil : null;
+  return aDroitsChef(profil.role) ? profil : null;
 }
 
 function messageErreurBase(code: string | undefined): string {

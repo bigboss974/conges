@@ -5,13 +5,14 @@ import { estAnneeValide, libelleReference } from "@/lib/regles/reference";
 import { validerSeuil } from "@/lib/regles/tableau";
 import { creerClientSupabase } from "@/lib/supabase/server";
 import { getProfilCourant } from "@/lib/supabase/session";
+import { aDroitsChef } from "@/lib/regles/employes";
 
 export type EtatSeuil = { ok: boolean; message: string | null; valeur?: string };
 
 /** Change le seuil d'alerte du prévisionnel d'une période de référence. Réservé au chef (vérifié aussi par le RLS). */
 export async function modifierSeuil(_etat: EtatSeuil, formData: FormData): Promise<EtatSeuil> {
   const profil = await getProfilCourant();
-  if (profil.role !== "chef") return { ok: false, message: "Action réservée au chef de service." };
+  if (!aDroitsChef(profil.role)) return { ok: false, message: "Action réservée au chef de service." };
 
   const annee = Number(formData.get("annee"));
   const valeur = String(formData.get("seuil") ?? "");
@@ -44,7 +45,7 @@ export async function enregistrerPeriodesOuvertes(
   formData: FormData,
 ): Promise<EtatPeriodesOuvertes> {
   const profil = await getProfilCourant();
-  if (profil.role !== "chef") return { ok: false, message: "Action réservée au chef de service." };
+  if (!aDroitsChef(profil.role)) return { ok: false, message: "Action réservée au chef de service." };
 
   const candidates = formData.getAll("candidate").map(Number);
   const cochees = new Set(formData.getAll("ouverte").map(Number));

@@ -1,4 +1,20 @@
-import type { CompteEmploye } from "@/types";
+import type { CompteEmploye, Role } from "@/types";
+
+/** Droits de chef de service : le chef titulaire et son adjoint remplaçant (mêmes droits). */
+export function aDroitsChef(role: Role): boolean {
+  return role === "chef" || role === "adjoint";
+}
+
+/** Seul le chef titulaire nomme ou retire l'adjoint. */
+export function estChefTitulaire(role: Role): boolean {
+  return role === "chef";
+}
+
+export const LIBELLES_ROLE: Record<Role, string> = {
+  employe: "Employé",
+  chef: "Chef de service",
+  adjoint: "Adjoint (remplaçant)",
+};
 
 export type EtatCompte = "actif" | "invitation" | "desactive";
 

@@ -6,6 +6,7 @@ import { estAnneeValide } from "@/lib/regles/reference";
 import { getProfilCourant } from "@/lib/supabase/session";
 import { creerClientSupabase } from "@/lib/supabase/server";
 import type { EtatAction } from "@/types";
+import { aDroitsChef } from "@/lib/regles/employes";
 
 // Chaque action revérifie l'utilisateur côté serveur. La base applique aussi le RLS
 // (une période ne se modifie que si le prévisionnel de la période de référence est ouvert).
@@ -66,7 +67,7 @@ export async function creerPeriode(_etat: EtatAction, formData: FormData): Promi
   const resultat = validerPeriode(valeurs, annee);
   if (!resultat.ok) return { ...resultat.etat, valeurs };
 
-  const refus = await refusVerrouillage(annee, profil.role === "chef");
+  const refus = await refusVerrouillage(annee, aDroitsChef(profil.role));
   if (refus) return { ok: false, message: refus, valeurs };
 
   const supabase = await creerClientSupabase();
@@ -90,7 +91,7 @@ export async function modifierPeriode(_etat: EtatAction, formData: FormData): Pr
   const resultat = validerPeriode(valeurs, annee);
   if (!resultat.ok) return { ...resultat.etat, valeurs };
 
-  const refus = await refusVerrouillage(annee, profil.role === "chef");
+  const refus = await refusVerrouillage(annee, aDroitsChef(profil.role));
   if (refus) return { ok: false, message: refus, valeurs };
 
   const supabase = await creerClientSupabase();
@@ -114,7 +115,7 @@ export async function supprimerPeriode(_etat: EtatAction, formData: FormData): P
   const annee = lireAnnee(formData);
   if (!id || !annee) return { ok: false, message: "Période introuvable." };
 
-  const refus = await refusVerrouillage(annee, profil.role === "chef");
+  const refus = await refusVerrouillage(annee, aDroitsChef(profil.role));
   if (refus) return { ok: false, message: refus };
 
   const supabase = await creerClientSupabase();

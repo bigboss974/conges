@@ -27,6 +27,7 @@ import { getProfilCourant } from "@/lib/supabase/session";
 import { TYPES_CONGE, type Periode, type StatutPrevisionnel } from "@/types";
 import { BoutonValidation } from "./BoutonValidation";
 import { PlanningInteractif } from "./PlanningInteractif";
+import { aDroitsChef } from "@/lib/regles/employes";
 
 
 export default function PagePlanning({ searchParams }: PageProps<"/planning">) {
@@ -49,7 +50,7 @@ const classesFleche = (inactif: boolean) =>
 async function Planning({ searchParams }: { searchParams: PageProps<"/planning">["searchParams"] }) {
   await connection();
   const profil = await getProfilCourant();
-  if (profil.role !== "chef") redirect("/mes-conges");
+  if (!aDroitsChef(profil.role)) redirect("/mes-conges");
 
   const aujourdhui = new Date();
   // Période de référence (1er mai – 30 avril), identifiée par son année de début.

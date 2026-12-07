@@ -22,6 +22,7 @@ import { getProfilCourant } from "@/lib/supabase/session";
 import { TYPES_CONGE, type Periode, type StatutPrevisionnel } from "@/types";
 import { FormulairePeriode } from "./FormulairePeriode";
 import { LignePeriode } from "./LignePeriode";
+import { aDroitsChef } from "@/lib/regles/employes";
 
 export default function PageMesConges({ searchParams }: PageProps<"/mes-conges">) {
   return (
@@ -39,7 +40,7 @@ async function MesConges({ searchParams }: { searchParams: PageProps<"/mes-conge
   // Contenu propre à l'utilisateur et à la date du jour : calculé à chaque requête.
   await connection();
   const profil = await getProfilCourant();
-  const estChef = profil.role === "chef";
+  const estChef = aDroitsChef(profil.role);
   // Période de référence : du 1er mai au 30 avril, identifiée par son année de début.
   // L'employé ne voit que les périodes ouvertes par le chef.
   const ouvertes = await lireReferencesOuvertes();
