@@ -18,13 +18,24 @@ export function referenceCourante(d: Date = new Date()): number {
   return d.getMonth() + 1 >= MOIS_DEBUT_REFERENCE ? d.getFullYear() : d.getFullYear() - 1;
 }
 
-/** Périodes proposées dans les onglets : celle en cours et la suivante. */
-export function referencesProposees(d: Date = new Date()): number[] {
-  const courante = referenceCourante(d);
-  return [courante, courante + 1];
+/**
+ * Périodes de référence ouvertes dans l'application (onglets, saisie, planning, tableau de bord).
+ * Pour l'instant, seule « 2027-2028 » (1er mai 2027 – 30 avril 2028) est proposée.
+ * Pour en ouvrir une autre, ajoutez ou changez son année de début ici.
+ */
+export const PERIODES_OUVERTES: readonly number[] = [2027];
+
+/** Vrai si la période de référence est ouverte à la saisie. */
+export function estPeriodeOuverte(annee: number): boolean {
+  return PERIODES_OUVERTES.includes(annee);
 }
 
-/** Lit l'année demandée dans l'adresse et retombe sur la période en cours si elle n'est pas proposée. */
+/** Périodes proposées dans les onglets. */
+export function referencesProposees(): number[] {
+  return [...PERIODES_OUVERTES];
+}
+
+/** Lit l'année demandée dans l'adresse et retombe sur la première période proposée si elle ne l'est pas. */
 export function choisirReference(brut: unknown, proposees: number[]): number {
   const demandee = Number(brut);
   return proposees.includes(demandee) ? demandee : proposees[0];

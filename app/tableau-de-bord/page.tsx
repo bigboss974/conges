@@ -17,6 +17,7 @@ import {
   choisirReference,
   libelleReference,
   libelleReferenceLong,
+  referenceCourante,
   referencesProposees,
 } from "@/lib/regles/reference";
 import {
@@ -61,8 +62,8 @@ async function TableauDeBord({ searchParams }: { searchParams: PageProps<"/table
   if (profil.role !== "chef") redirect("/mes-conges");
 
   const aujourdhui = new Date();
-  const anneesProposees = referencesProposees(aujourdhui);
-  const anneeCourante = anneesProposees[0];
+  const anneesProposees = referencesProposees();
+  const anneeCourante = referenceCourante(aujourdhui);
   const params = await searchParams;
   const annee = choisirReference(params.annee, anneesProposees);
   const libelle = libelleReference(annee);

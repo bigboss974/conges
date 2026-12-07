@@ -17,6 +17,7 @@ import {
   libelleReference,
   libelleReferenceLong,
   moisDeReference,
+  referenceCourante,
   referencesProposees,
 } from "@/lib/regles/reference";
 import { SEUIL_PAR_DEFAUT } from "@/lib/regles/tableau";
@@ -51,7 +52,7 @@ async function Planning({ searchParams }: { searchParams: PageProps<"/planning">
 
   const aujourdhui = new Date();
   // Période de référence (1er mai – 30 avril), identifiée par son année de début.
-  const anneesProposees = referencesProposees(aujourdhui);
+  const anneesProposees = referencesProposees();
   const params = await searchParams;
   const annee = choisirReference(params.annee, anneesProposees);
   const libelle = libelleReference(annee);
@@ -61,7 +62,7 @@ async function Planning({ searchParams }: { searchParams: PageProps<"/planning">
   const mois =
     Number.isInteger(moisDemande) && moisDemande >= 1 && moisDemande <= 12
       ? moisDemande
-      : annee === anneesProposees[0]
+      : annee === referenceCourante(aujourdhui)
         ? aujourdhui.getMonth() + 1
         : listeMois[0].mois;
   const rang = listeMois.findIndex((m) => m.mois === mois);

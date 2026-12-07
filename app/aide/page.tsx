@@ -15,7 +15,7 @@ import { BadgeType } from "@/components/ui/BadgeType";
 import { ChargementPage } from "@/components/ui/ChargementPage";
 import { EnTete } from "@/components/ui/EnTete";
 import { anneauFocus, classesBouton, classesPanneau } from "@/components/ui/styles";
-import { libelleReference, referenceCourante } from "@/lib/regles/reference";
+import { libelleReference, libelleReferenceLong, referencesProposees } from "@/lib/regles/reference";
 import { getProfilCourant } from "@/lib/supabase/session";
 import { LIBELLES_TYPE, TYPES_CONGE } from "@/types";
 
@@ -67,7 +67,7 @@ async function Aide() {
   const profil = await getProfilCourant();
   const estChef = profil.role === "chef";
   const prenom = profil.prenom?.trim();
-  const reference = referenceCourante();
+  const ouvertes = referencesProposees();
 
   return (
     <>
@@ -87,7 +87,7 @@ async function Aide() {
           <Rubrique icone={CalendarRange} titre="Période de référence">
             <p>
               Les congés se planifient sur une période de référence qui va du 1er mai au 30 avril de l&apos;année
-              suivante, par exemple du 1er mai {reference} au 30 avril {reference + 1}. Chaque période a son propre
+              suivante. Chaque période a son propre
               prévisionnel, validé séparément par le chef de service.
             </p>
             <p>
@@ -95,8 +95,9 @@ async function Aide() {
               mai, saisissez deux périodes.
             </p>
             <p>
-              Les boutons en haut de page permettent de choisir la période en cours ({libelleReference(reference)})
-              ou la suivante ({libelleReference(reference + 1)}).
+              {ouvertes.length === 1
+                ? `La période ouverte à la saisie va ${libelleReferenceLong(ouvertes[0])}.`
+                : `Périodes ouvertes à la saisie : ${ouvertes.map(libelleReference).join(", ")}.`}
             </p>
           </Rubrique>
         </div>

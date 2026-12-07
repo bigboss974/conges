@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { validerPeriode } from "@/lib/regles/periodes";
 import { creerClientSupabase } from "@/lib/supabase/server";
 import { getProfilCourant } from "@/lib/supabase/session";
-import { libelleReference } from "@/lib/regles/reference";
+import { estPeriodeOuverte, libelleReference } from "@/lib/regles/reference";
 import type { EtatAction, StatutPrevisionnel } from "@/types";
 
 // Actions du chef. Le chef peut modifier toutes les périodes, même prévisionnel validé
@@ -47,6 +47,7 @@ export async function deplacerPeriode(
   annee: number,
 ): Promise<EtatAction> {
   if (!(await exigerChef())) return { ok: false, message: "Action réservée au chef de service." };
+  if (!estPeriodeOuverte(annee)) return { ok: false, message: "Cette période de référence n'est pas ouverte." };
 
   const resultat = validerPeriode({ date_debut: dateDebut, date_fin: dateFin, type }, annee);
   if (!resultat.ok) {
@@ -68,7 +69,7 @@ export async function modifierPeriodeChef(_etat: EtatAction, formData: FormData)
     date_fin: String(formData.get("date_fin") ?? ""),
     type: String(formData.get("type") ?? ""),
   };
-  if (!id || !Number.isInteger(annee)) return { ok: false, message: "Période introuvable.", valeurs };
+  if (!id || !estPeriodeOuverte(annee)) return { ok: false, message: "Période introuvable.", valeurs };
 
   const resultat = validerPeriode(valeurs, annee);
   if (!resultat.ok) return { ...resultat.etat, valeurs };
@@ -86,7 +87,7 @@ export async function changerStatutPrevisionnel(
 
   const annee = Number(formData.get("annee"));
   const statut = String(formData.get("statut")) as StatutPrevisionnel;
-  if (!Number.isInteger(annee) || !["ouvert", "valide"].includes(statut)) {
+  if (!estPeriodeOuverte(annee) || !["ouvert", "valide"].includes(statut)) {
     return { ok: false, message: "Demande invalide." };
   }
 

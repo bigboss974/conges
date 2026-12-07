@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { validerPeriode } from "@/lib/regles/periodes";
+import { estPeriodeOuverte } from "@/lib/regles/reference";
 import { getProfilCourant } from "@/lib/supabase/session";
 import { creerClientSupabase } from "@/lib/supabase/server";
 import type { EtatAction } from "@/types";
@@ -19,7 +20,7 @@ function lireSaisie(formData: FormData) {
 
 function lireAnnee(formData: FormData): number | null {
   const annee = Number(formData.get("annee"));
-  return Number.isInteger(annee) && annee >= 2000 && annee <= 2100 ? annee : null;
+  return Number.isInteger(annee) && estPeriodeOuverte(annee) ? annee : null;
 }
 
 /** Traduit une erreur de la base en message compréhensible. */
