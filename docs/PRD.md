@@ -19,7 +19,7 @@ L'app sert à planifier. La validation officielle des congés est gérée ailleu
 - **Chef de service** (1) : veut voir tout le service d'un coup, repérer les conflits et déplacer des périodes pour assurer la continuité du service.
 
 ## 5. Fonctionnalités clés
-1. **Deux rôles** : employé et chef de service. Chacun se connecte et voit ce qui le concerne.
+1. **Trois rôles** : employé, chef de service et adjoint remplaçant (mêmes droits que le chef). Chacun se connecte et voit ce qui le concerne.
 2. **Saisie d'une période** par l'employé : date de début, date de fin et type de congé.
 3. **Trois types de congé** : CA (Congé annuel), CT (Congé trimestriel), RECUP (Récupération). Les durées se comptent en **jours ouvrables** (du lundi au samedi, dimanche exclu).
 4. **Mes congés** : l'employé voit ses périodes prévues sur la période de référence. Il peut les modifier ou les supprimer tant que le prévisionnel n'est pas validé.
@@ -30,6 +30,7 @@ L'app sert à planifier. La validation officielle des congés est gérée ailleu
 9. **Période de référence** : les congés se planifient du 1er mai au 30 avril de l'année suivante. Une période de congé reste dans une seule période de référence. Chaque période de référence a son propre prévisionnel.
 10. **Périodes ouvertes** : le chef choisit, depuis le tableau de bord, les périodes de référence ouvertes aux employés (plusieurs possibles). Un employé ne voit et ne saisit que les périodes ouvertes. Le chef voit toutes les périodes, ouvertes ou fermées.
 11. **Page d'aide** : à la connexion, l'utilisateur arrive sur une page qui explique le fonctionnement de l'application (bienvenue, période de référence, saisie, validation ; rubriques du chef en plus pour lui). Elle reste accessible par le bouton « Aide » du menu.
+12. **Adjoint remplaçant** : depuis la page Employés, le chef nomme un employé actif adjoint, avec les mêmes droits que lui, puis lui retire ces droits à son retour. Un seul adjoint à la fois. Seul le chef titulaire nomme ou retire l'adjoint, et son compte ne peut pas être désactivé.
 
 ## 6. Ce qu'on ne fait pas (pour l'instant)
 - Pas de validation ou de refus demande par demande : seul le prévisionnel complet est validé (la validation officielle des congés reste gérée ailleurs).
@@ -39,7 +40,7 @@ L'app sert à planifier. La validation officielle des congés est gérée ailleu
 - Pas de lien avec la paie ni avec un logiciel RH.
 - Pas de notifications par e-mail (seuls les e-mails d'invitation et de connexion existent).
 - Pas de gestion des jours fériés.
-- Un seul service et un seul chef de service.
+- Un seul service et un seul chef de service (avec au plus un adjoint remplaçant).
 - Pas d'application mobile : une app web pour ordinateur.
 
 ## 7. Critères de succès

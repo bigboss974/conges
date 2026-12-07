@@ -48,7 +48,7 @@ supabase/migrations/  # création et évolution des tables, en SQL
 ```
 
 ## 4. Données
-- **profils** : id (= compte Supabase), nom, prénom, rôle (`employe` ou `chef`), actif (oui ou non : un compte désactivé ne peut plus se connecter), e-mail, date d'invitation et dernière connexion (recopiés automatiquement depuis les comptes Supabase).
+- **profils** : id (= compte Supabase), nom, prénom, rôle (`employe`, `chef` ou `adjoint` : un seul adjoint à la fois), actif (oui ou non : un compte désactivé ne peut plus se connecter), e-mail, date d'invitation et dernière connexion (recopiés automatiquement depuis les comptes Supabase).
 - **periodes** : id, employé, date de début, date de fin, type (`CA`, `CT` ou `RECUP`), année de référence (calculée par la base à partir de la date de début).
 - **previsionnels** : année de référence, statut (`ouvert` ou `valide`), seuil d'alerte (4 par défaut, modifiable par le chef), ouverte (oui ou non : période visible et saisissable par les employés, choisie par le chef).
 
@@ -57,6 +57,7 @@ supabase/migrations/  # création et évolution des tables, en SQL
 **Règles d'accès**, appliquées par la base elle-même (RLS) :
 - Un employé ne voit et ne modifie que ses propres périodes, et seulement si la période de référence est ouverte par le chef et que son prévisionnel est `ouvert` (non validé). Sans ligne dans `previsionnels`, une période est fermée.
 - Le chef voit et modifie toutes les périodes, à tout moment.
+- « Chef » désigne ici le chef titulaire et l'adjoint, qui ont les mêmes droits (`private.est_chef()`). Seul le chef titulaire nomme ou retire l'adjoint (fonctions `nommer_adjoint` et `retirer_adjoint`), et son compte ne peut pas être désactivé.
 - Seul le chef peut valider ou rouvrir un prévisionnel, ouvrir ou fermer une période de référence, changer le seuil, créer ou désactiver des comptes.
 - Seul le chef peut supprimer un prévisionnel (et ses périodes), après confirmation, et uniquement s'il est antérieur à la période de référence précédente (voir `SECURITY.md`).
 

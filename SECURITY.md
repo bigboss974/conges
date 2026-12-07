@@ -15,8 +15,9 @@ Règles de sécurité du projet. Elles complètent AGENTS.md et passent avant to
 
 ## 3. Comptes et connexion
 - Pas d'inscription libre : seul le chef crée les comptes, par invitation e-mail.
-- Le rôle (`employe` ou `chef`) est lu dans la table `profils`, jamais depuis une valeur envoyée par le navigateur.
-- Un employé ne peut pas modifier son propre rôle.
+- Le rôle (`employe`, `chef` ou `adjoint`) est lu dans la table `profils`, jamais depuis une valeur envoyée par le navigateur.
+- Personne ne peut modifier un rôle directement. Seul le chef titulaire nomme ou retire l'adjoint, par des fonctions de la base qui le vérifient elles-mêmes. L'adjoint a les mêmes droits que le chef, sauf celui-ci.
+- Personne ne peut désactiver son propre compte ni celui du chef titulaire.
 - Toutes les pages, sauf `connexion/`, exigent d'être connecté. Les pages du chef vérifient le rôle côté serveur.
 - Mot de passe : 8 caractères minimum (réglage Supabase Auth).
 
