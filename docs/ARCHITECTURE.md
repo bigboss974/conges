@@ -30,31 +30,34 @@ Il n'y a pas d'autre service externe : pas de paiement, pas de logiciel RH, pas 
 ## 3. Structure des dossiers
 ```
 app/
+  aide/               # page d'accueil après connexion : explications, bouton « Aide » du menu
   auth/confirmer/     # lien reçu par e-mail (invitation) : ouvre la session
   connexion/          # page de connexion et choix du mot de passe (mot-de-passe/)
-  mes-conges/         # employé : ses périodes de l'année
+  mes-conges/         # employé : ses périodes de la période de référence
   planning/           # chef : calendrier du service par mois, glisser-déposer, validation du prévisionnel
-  tableau-de-bord/    # chef : chevauchements, nombre d'absents, seuil
+  tableau-de-bord/    # chef : chevauchements, nombre d'absents, seuil, périodes ouvertes
   employes/           # chef : créer, inviter et désactiver les comptes
 components/
   ui/                 # boutons, champs, badges, cartes (design system)
   calendrier/         # grille du planning et barres de congé
 lib/
-  supabase/           # connexion à Supabase (navigateur, serveur, admin)
-  regles/             # calculs métier : absents par jour, chevauchements, verrouillage
+  supabase/           # connexion à Supabase (navigateur, serveur, admin), lecture des périodes ouvertes
+  regles/             # calculs métier : absents par jour, chevauchements, verrouillage, période de référence
 types/                # types partagés (Periode, Profil, Previsionnel)
 supabase/migrations/  # création et évolution des tables, en SQL
 ```
 
 ## 4. Données
 - **profils** : id (= compte Supabase), nom, prénom, rôle (`employe` ou `chef`), actif (oui ou non : un compte désactivé ne peut plus se connecter), e-mail, date d'invitation et dernière connexion (recopiés automatiquement depuis les comptes Supabase).
-- **periodes** : id, employé, date de début, date de fin, type (`CA`, `CT` ou `RECUP`), année.
-- **previsionnels** : année, statut (`ouvert` ou `valide`), seuil d'alerte (4 par défaut, modifiable par le chef).
+- **periodes** : id, employé, date de début, date de fin, type (`CA`, `CT` ou `RECUP`), année de référence (calculée par la base à partir de la date de début).
+- **previsionnels** : année de référence, statut (`ouvert` ou `valide`), seuil d'alerte (4 par défaut, modifiable par le chef), ouverte (oui ou non : période visible et saisissable par les employés, choisie par le chef).
+
+**Période de référence :** du 1er mai au 30 avril de l'année suivante. Elle est identifiée par l'année où elle commence : « 2026-2027 » a pour `annee` 2026. Règle côté app dans `lib/regles/reference.ts`, côté base dans `private.annee_reference()`. Une période de congé ne peut pas dépasser le 30 avril (contrainte `periodes_meme_reference`).
 
 **Règles d'accès**, appliquées par la base elle-même (RLS) :
-- Un employé ne voit et ne modifie que ses propres périodes, et seulement si le prévisionnel de l'année est `ouvert`.
+- Un employé ne voit et ne modifie que ses propres périodes, et seulement si la période de référence est ouverte par le chef et que son prévisionnel est `ouvert` (non validé). Sans ligne dans `previsionnels`, une période est fermée.
 - Le chef voit et modifie toutes les périodes, à tout moment.
-- Seul le chef peut valider ou rouvrir un prévisionnel, changer le seuil, créer ou désactiver des comptes.
+- Seul le chef peut valider ou rouvrir un prévisionnel, ouvrir ou fermer une période de référence, changer le seuil, créer ou désactiver des comptes.
 - Seul le chef peut supprimer un prévisionnel (et ses périodes), après confirmation, et uniquement s'il a plus d'un an (voir `SECURITY.md`).
 
 ## 5. Parcours des données
@@ -81,7 +84,7 @@ supabase/migrations/  # création et évolution des tables, en SQL
 - Réglages Supabase nécessaires aux invitations : chaque adresse du site (local, previews Vercel, production) doit figurer dans Authentication > URL Configuration > Redirect URLs, et le modèle d'e-mail « Invite user » doit commencer son lien par `{{ .RedirectTo }}/auth/confirmer`. Une adresse absente de la liste renvoie vers la « Site URL ».
 - La clé secrète Supabase (« service role ») sert uniquement à inviter des comptes, côté serveur. Elle ne doit jamais être envoyée au navigateur.
 - Toutes les règles d'accès sont dans la base (RLS), pas seulement dans les écrans.
-- Une année = un prévisionnel : le passage à l'année suivante ne demande pas de changer la structure.
+- Une période de référence = un prévisionnel : le passage à la période suivante ne demande pas de changer la structure, seulement de l'ouvrir dans le tableau de bord.
 - Jours fériés : non gérés pour l'instant (voir PRD). S'ils arrivent, ils s'ajoutent dans `lib/regles/`.
 - Plusieurs services : il faudra une table `services`, non prévue aujourd'hui (voir PRD).
 

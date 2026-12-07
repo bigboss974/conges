@@ -27,7 +27,7 @@ Règles de sécurité du projet. Elles complètent AGENTS.md et passent avant to
 - Ne jamais désactiver le RLS ni utiliser la clé « service role » pour contourner un refus.
 
 ## 5. Validation des saisies
-- Toute saisie est revérifiée côté serveur : dates valides, fin après début, année cohérente, type parmi CA, CT, RECUP.
+- Toute saisie est revérifiée côté serveur : dates valides, fin après début, dates comprises dans une seule période de référence (1er mai – 30 avril), type parmi CA, CT, RECUP.
 - La base applique les mêmes contraintes (types autorisés, dates obligatoires).
 - Les messages d'erreur restent simples et ne révèlent rien de technique.
 
